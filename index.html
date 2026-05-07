@@ -1,0 +1,1063 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes, maximum-scale=2.5">
+    <title>🧩 AI拼图工坊 · v1.2.1</title>
+    <style>
+        :root {
+            --bg: #ecfeff;
+            --card: #ffffff;
+            --primary: #2563eb;
+            --primary-hover: #1d4ed8;
+            --accent: #3b82f6;
+            --text: #164e63;
+            --text-light: #475569;
+            --border: #dbe4ea;
+            --shadow: 0 4px 16px rgba(15, 23, 42, 0.05);
+            --thumb-size: 100px;
+            --r-sm: 8px;
+            --r-md: 10px;
+            --r-lg: 12px;
+            --r-pill: 999px;
+            --border-1: 1px solid var(--border);
+            --border-2: 2px solid var(--border);
+        }
+        * { margin:0; padding:0; box-sizing:border-box; }
+        body { background: var(--bg); min-height:100vh; font-family: Inter, system-ui, 'PingFang SC', sans-serif; display:flex; justify-content:center; align-items:flex-start; padding:20px; -webkit-tap-highlight-color:transparent; user-select:text; }
+        .workspace { width:100%; max-width:1400px; background:var(--card); border-radius:var(--r-lg); box-shadow:var(--shadow); border:var(--border-1); padding:24px; display:flex; flex-direction:column; gap:20px; }
+        .header { display:flex; align-items:center; gap:12px; flex-wrap:wrap; }
+        .logo { width:44px;height:44px;background:var(--primary);border-radius:12px;display:flex;align-items:center;justify-content:center;font-size:24px;color:#fff;flex-shrink:0; }
+        h1 { font-size:1.5rem;font-weight:700;color:var(--text); }
+        .tabs { display:flex;gap:8px;background:#f8fafc;border-radius:var(--r-lg);padding:6px;border:var(--border-1);flex-wrap:wrap; }
+        .tab-btn { background:transparent;border:none;padding:8px 14px;border-radius:var(--r-sm);font-weight:600;cursor:pointer;font-size:0.85rem;transition:0.2s;color:var(--text-light); min-height:40px; }
+        .tab-btn.active { background:var(--primary);color:#fff; }
+        .tab-content { display:none; }
+        .tab-content.active { display:flex;flex-wrap:wrap;gap:24px; }
+        .panel { flex:1 1 400px;display:flex;flex-direction:column;gap:16px;min-width:320px; }
+        .panel-right { flex:1 1 500px;background:#fafbfc;border-radius:var(--r-lg);padding:20px;border:var(--border-1); }
+        .tips { background:#f8fafc;border-left:4px solid var(--primary);padding:12px 16px;border-radius:var(--r-md);font-size:0.82rem;color:var(--text-light);line-height:1.5; }
+        .upload-btn { background:var(--primary);color:#fff;border:none;padding:10px 18px;border-radius:var(--r-md);font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;transition:0.2s;position:relative;white-space:nowrap; min-height:40px; }
+        .upload-btn-accent { background:var(--accent); }
+        .upload-btn:hover { background:var(--primary-hover); }
+        .upload-btn input { position:absolute;inset:0;opacity:0;cursor:pointer; }
+        .config-row { display:flex;align-items:center;flex-wrap:wrap;gap:8px;background:#fff;border:var(--border-1);border-radius:var(--r-lg);padding:10px 14px; }
+        .preset-btn { background:#fff;border:var(--border-1);border-radius:var(--r-sm);padding:6px 12px;font-weight:600;cursor:pointer;font-size:0.82rem;transition:0.2s; min-height:36px; }
+        .preset-btn.active { background:var(--primary);color:#fff;border-color:var(--primary); }
+        .num-inputs { display:flex;align-items:center;gap:6px; }
+        .num-inputs input { width:55px;padding:6px;border:var(--border-1);border-radius:var(--r-sm);text-align:center;font-weight:600;font-size:0.8rem; min-height:36px; }
+        .apply-btn { background:var(--accent);color:#fff;border:none;border-radius:var(--r-sm);padding:6px 12px;font-weight:600;cursor:pointer; min-height:36px; }
+        .sort-area { background:#fff;border:2px dashed var(--border);border-radius:16px;padding:10px;max-height:calc(8*(var(--thumb-size)+6px)+20px);overflow-y:auto;display:grid;gap:6px;align-items:center;justify-content:center; user-select:none; }
+        .empty-placeholder { color:var(--text-light);font-size:0.86rem;font-weight:500;padding:14px 12px;text-align:center;width:100%;border:1px dashed rgba(8,145,178,0.28);border-radius:var(--r-md);background:rgba(236,254,255,0.7); }
+        .empty-placeholder.full-line { grid-column: 1 / -1; }
+        .thumb-wrapper { position:relative;display:flex;align-items:center;justify-content:center; }
+        .thumb { width:var(--thumb-size);height:var(--thumb-size);object-fit:contain;border-radius:var(--r-sm);background:#eef2f6;box-shadow:0 2px 6px rgba(0,0,0,0.08);border:2px solid transparent;transition:0.15s; user-select:none; }
+        .remove-btn { position:absolute;top:-7px;right:-7px;background:#ef4444;color:#fff;border-radius:50%;width:20px;height:20px;font-size:13px;line-height:20px;text-align:center;cursor:pointer;display:none;z-index:2;border:none; }
+        .thumb-wrapper:hover .remove-btn, .thumb-wrapper:focus-within .remove-btn { display:block; }
+        .info-row { font-weight:600;color:var(--text);display:flex;align-items:center;gap:8px;flex-wrap:wrap;font-size:0.9rem; }
+        .output-settings { display:flex;flex-wrap:wrap;gap:12px;align-items:center;margin:8px 0; }
+        .output-settings label { font-weight:600;font-size:0.9rem; }
+        .output-settings input { width:85px;padding:8px;border:var(--border-1);border-radius:var(--r-sm);font-weight:600; min-height:40px; }
+        .btn { border:none;border-radius:var(--r-md);padding:10px 16px;font-weight:600;cursor:pointer;display:inline-flex;align-items:center;gap:6px;background:#fff;border:var(--border-1);transition:0.2s;font-size:0.85rem; min-height:40px; }
+        .btn:hover { background:#e0f2fe; border-color:#7dd3fc; }
+        .btn-primary { background:var(--primary);color:#fff;border-color:var(--primary); }
+        .btn-primary:hover { background:var(--primary-hover); border-color:var(--primary-hover); }
+        .btn-accent { background:var(--accent);color:#fff;border-color:var(--accent); }
+        .btn-accent:hover { background:var(--primary); border-color:var(--primary); }
+        .panel-right > .btn { display:flex; width:100%; justify-content:center; margin-top: 8px; }
+        .panel-right > .btn:first-of-type { margin-top: 0; }
+        .preview-grid { display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:16px;max-height:500px;overflow-y:auto;margin-top:10px; }
+        .card { background:#fff;border-radius:var(--r-lg);padding:10px;box-shadow:0 4px 12px rgba(0,0,0,0.05);display:flex;flex-direction:column;align-items:center; border: var(--border-1); }
+        .card img { width:100%;border-radius:var(--r-sm);background:#f1f5f9;object-fit:contain; }
+        .card .info { font-size:0.75rem;font-weight:600;margin:4px 0; word-break:break-word; text-align:center; }
+        .actions { display:flex;gap:6px;margin-top:8px;flex-wrap:wrap;justify-content:center; }
+        .mini-btn { font-size:0.72rem;padding:5px 10px;border-radius:var(--r-sm);border:var(--border-1);background:#fff;font-weight:600;cursor:pointer; min-height:30px; }
+        .mini-toggle { font-size:0.76rem;padding:6px 10px;border-radius:var(--r-sm);border:var(--border-1);background:#fff;color:var(--text);font-weight:600;cursor:pointer; min-height:32px; }
+        .mini-toggle.active { background:var(--primary); color:#fff; border-color:var(--primary); }
+        .btn-soft { background:#eef2ff; }
+        .tab-btn:hover, .preset-btn:hover, .apply-btn:hover, .upload-btn:hover, .mini-btn:hover, .mini-toggle:hover { filter: brightness(0.98); }
+        .tab-btn:focus-visible, .preset-btn:focus-visible, .btn:focus-visible, .apply-btn:focus-visible, .upload-btn:focus-visible, .mini-btn:focus-visible, .mini-toggle:focus-visible, input:focus-visible, select:focus-visible {
+            outline: 2px solid rgba(8, 145, 178, 0.45);
+            outline-offset: 2px;
+        }
+        .btn:disabled, .apply-btn:disabled, .preset-btn:disabled, .upload-btn:disabled, .mini-btn:disabled, .mini-toggle:disabled {
+            opacity: 0.55;
+            cursor: not-allowed;
+            filter: none;
+        }
+        .toast { position:fixed;top:20px;left:50%;transform:translateX(-50%) translateY(-120px);background:#1e293b;color:#fff;padding:12px 28px;border-radius:var(--r-pill);z-index:999;transition:0.4s;font-weight:600;font-size:0.9rem; }
+        .toast.show { transform:translateX(-50%) translateY(0); }
+        .progress-bar { margin-top:10px;height:10px;background:#e2e8f0;border-radius:5px;overflow:hidden;display:flex;align-items:center;gap:8px; }
+        .progress-fill { height:100%;width:0%;background:var(--primary);border-radius:5px;transition:width 0.2s; }
+        .progress-text { font-size:0.8rem;font-weight:600;color:var(--text);min-width:40px;text-align:right; }
+        .crop-container,.mark-container,.gridmesh-container { position:relative;overflow:hidden;background:#f0f0f0;border:var(--border-2);border-radius:var(--r-lg);width:100%;height:55vh;display:flex;align-items:center;justify-content:center; cursor:pointer; user-select:none; }
+        #cropPlaceholder,#markPlaceholder,#gridmeshPlaceholder { pointer-events:none;max-width:280px; }
+        .crop-container img,.mark-container img,.gridmesh-container img { max-width:100%;max-height:100%;object-fit:contain;position:absolute; }
+        .crop-box { position:absolute;border:2px dashed #f59e0b;box-sizing:border-box;cursor:move;z-index:3;background:rgba(255,255,255,0.08); display:none; }
+        .crop-handle { position:absolute;width:14px;height:14px;background:#f59e0b;border:2px solid #fff;border-radius:50%;z-index:4; }
+        .mark-tools { display:flex;flex-wrap:wrap;gap:6px;align-items:center; }
+        .mark-tools select,.mark-tools input[type=color],.mark-tools input[type=range] { padding:4px;border-radius:6px;border:var(--border-1); }
+        input[type="number"], input[type="text"], select { border: var(--border-1); border-radius: var(--r-sm); min-height: 36px; color: var(--text); background: #fff; }
+        .mark-canvas { position:absolute;top:0;left:0;width:100%;height:100%;cursor:crosshair; }
+        .gridmesh-canvas { position:absolute;top:0;left:0;width:100%;height:100%;pointer-events:none;cursor:default; }
+        .gridmesh-advanced-row { display:none; }
+        .gridmesh-advanced-row.show { display:flex; }
+        @media (prefers-reduced-motion: reduce) { * { transition: none !important; animation: none !important; } }
+        @media (max-width:800px) {
+            .workspace { padding:16px; }
+            .tab-content.active { flex-direction:column; }
+            :root { --thumb-size:80px; }
+            .tab-btn, .btn, .upload-btn, .apply-btn, .preset-btn { min-height: 42px; }
+            .mark-tools { gap: 8px; }
+            .mark-tools > * { min-height: 40px; }
+        }
+    </style>
+</head>
+<body>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+<div class="workspace">
+    <div class="header">
+        <div class="logo">🧩</div>
+        <h1>拼图工坊 v1.2.1</h1>
+        <div class="tabs" id="tabs">
+            <button class="tab-btn active" data-tab="grid">📐 宫格拼图</button>
+            <button class="tab-btn" data-tab="canvas">🖼️ 画布拼图</button>
+            <button class="tab-btn" data-tab="compress">🗜️ 图片压缩</button>
+            <button class="tab-btn" data-tab="split">✂️ 拆分宫格</button>
+            <button class="tab-btn" data-tab="crop">✂️ 裁切图片</button>
+            <button class="tab-btn" data-tab="mark">🖌️ 图片标记</button>
+            <button class="tab-btn" data-tab="meshgrid">🔲 网格叠加</button>
+        </div>
+    </div>
+
+    <!-- 宫格拼图 (加入上下/左右拼图) -->
+    <div class="tab-content active" id="tab-grid"><div class="panel"><div class="tips">💡 上传图片 → 设置宫格 → 拖拽排序 → 批量拼合。<br>➕ 可使用上下拼图或左右拼图将两张图片无缝拼接。</div>
+        <div class="config-row"><button class="preset-btn active" data-cols="2" data-rows="2">2×2</button><button class="preset-btn" data-cols="3" data-rows="3">3×3</button><button class="preset-btn" data-cols="4" data-rows="3">4×3</button><button class="preset-btn" data-cols="3" data-rows="4">3×4</button>
+            <div class="num-inputs"><input type="number" id="gridCols" value="2" min="1" max="10"><span>×</span><input type="number" id="gridRows" value="2" min="1" max="10"></div>
+            <button class="apply-btn" id="applyGridBtn">宫格应用</button>
+            <button class="btn" id="verticalMergeBtn">⬆⬇ 上下拼图</button>
+            <button class="btn" id="horizontalMergeBtn">⬅➡ 左右拼图</button>
+        </div>
+        <div class="info-row">📁 <span id="gridCount">0</span>张 | 每组<span id="gridRequired">4</span>张</div>
+        <div style="display:flex;gap:8px;"><label class="upload-btn">📷 上传<input type="file" id="gridFileInput" accept="image/*" multiple></label><button class="btn" id="clearGridBtn">清空</button></div>
+        <div class="sort-area" id="gridSortArea"></div></div>
+        <div class="panel-right"><div class="output-settings"><label>最大长边</label><input type="number" id="gridMaxSide" value="5090"><label>压缩MB</label><input type="number" id="gridMaxMB" value="10" step="0.1"></div>
+        <button class="btn btn-primary" id="mergeGridBtn">🧩 批量拼合</button>
+        <button class="btn" id="downloadGridOrigBtn" disabled>原图</button>
+        <button class="btn" id="downloadGridHighBtn" disabled>高质量JPG</button>
+        <button class="btn btn-accent" id="downloadGridOptBtn" disabled>优化JPG</button>
+        <div class="progress-bar" id="gridProgress" style="display:none;"><div class="progress-fill"></div><span class="progress-text">0%</span></div>
+        <div class="preview-grid" id="gridPreview"></div></div></div>
+
+    <!-- 画布拼图 (最大长边改为4090) -->
+    <div class="tab-content" id="tab-canvas"><div class="panel"><div class="tips">🖼️ 设定比例 → 上传图片 → 自动排列。</div><div class="config-row"><button class="preset-btn active" data-w="16" data-h="9">16:9</button><button class="preset-btn" data-w="9" data-h="16">9:16</button><button class="preset-btn" data-w="4" data-h="3">4:3</button><button class="preset-btn" data-w="3" data-h="4">3:4</button><button class="preset-btn" data-w="3" data-h="2">3:2</button><button class="preset-btn" data-w="2" data-h="3">2:3</button><button class="preset-btn" data-w="1" data-h="1">1:1</button><div class="num-inputs"><input id="canvasW" value="16"><span>:</span><input id="canvasH" value="9"><button class="apply-btn" id="applyCanvasRatio">应用</button></div></div><div style="display:flex;gap:8px;"><label class="upload-btn">📷 上传<input type="file" id="canvasFileInput" accept="image/*" multiple></label><button class="btn" id="clearCanvasBtn">清空</button></div><div class="sort-area" id="canvasSortArea"></div></div><div class="panel-right"><div class="output-settings"><label>最大长边</label><input type="number" id="canvasMaxSide" value="4090"><label>压缩MB</label><input type="number" id="canvasMaxMB" value="10" step="0.1"></div><button class="btn btn-primary" id="mergeCanvasBtn">生成画布</button><button class="btn" id="downloadCanvasOrigBtn" disabled>原图</button><button class="btn" id="downloadCanvasHighBtn" disabled>高质量JPG</button><button class="btn btn-accent" id="downloadCanvasOptBtn" disabled>优化JPG</button><div class="progress-bar" id="canvasProgress" style="display:none;"><div class="progress-fill"></div><span class="progress-text">0%</span></div><div class="preview-grid" id="canvasPreview"></div></div></div>
+
+    <!-- 图片压缩 (不变) -->
+    <div class="tab-content" id="tab-compress"><div class="panel"><div class="tips">🗜️ 拖入多张图片 → 点击压缩类型 → 自动下载。</div><div class="config-row"><button class="preset-btn active" id="compressOriginalBtn">原始</button><button class="preset-btn" id="compressCustomBtn">最长边</button><input type="number" id="compressMaxSide" value="5090" style="width:90px;"></div><div class="sort-area" id="compressSortArea"></div><div style="display:flex;gap:8px;"><label class="upload-btn">📷 浏览上传<input type="file" id="compressFileInput" accept="image/*" multiple></label><button class="btn" id="clearCompressBtn">清空</button></div></div><div class="panel-right"><div class="output-settings"><label>压缩MB</label><input type="number" id="compressMaxMB" value="10" step="0.1"></div><button class="btn btn-primary" id="compressHighBtn">高质量JPG</button><button class="btn" id="compressOptBtn">优化JPG</button><button class="btn btn-accent" id="compressWebBtn">网络最优JPG</button><div class="progress-bar" id="compressProgress" style="display:none;"><div class="progress-fill"></div><span class="progress-text">0%</span></div><div class="preview-grid" id="compressPreview"></div></div></div>
+
+    <!-- 拆分宫格 (不变) -->
+    <div class="tab-content" id="tab-split"><div class="panel"><div class="tips">✂️ 上传图片 → 选择切分 → 自动下载所有切片。</div><div class="config-row"><button class="preset-btn active" data-cols="2" data-rows="2">2×2</button><button class="preset-btn" data-cols="3" data-rows="3">3×3</button><button class="preset-btn" data-cols="4" data-rows="4">4×4</button><div class="num-inputs"><input id="splitCols" value="2"><span>×</span><input id="splitRows" value="2"></div><button class="apply-btn" id="applySplitBtn">应用</button></div><div class="sort-area" id="splitSortArea"></div><div style="display:flex;gap:8px;"><label class="upload-btn">📷 浏览上传<input type="file" id="splitFileInput" accept="image/*"></label><button class="btn" id="clearSplitBtn">清空</button></div></div><div class="panel-right"><div class="output-settings"><label>压缩MB</label><input type="number" id="splitMaxMB" value="10" step="0.1"></div><button class="btn btn-primary" id="splitOrigBtn">原图PNG</button><button class="btn" id="splitHighBtn">高质量JPG</button><button class="btn btn-accent" id="splitOptBtn">优化JPG</button><div class="progress-bar" id="splitProgress" style="display:none;"><div class="progress-fill"></div><span class="progress-text">0%</span></div><div class="preview-grid" id="splitPreview"></div></div></div>
+
+    <!-- 裁切图片 (最大长边改为4090) -->
+    <div class="tab-content" id="tab-crop"><div class="panel"><div class="tips">✂️ 上传图片 → 选择比例 → 拖拽裁切框。</div><div class="config-row"><button class="preset-btn active" data-w="16" data-h="9">16:9</button><button class="preset-btn" data-w="9" data-h="16">9:16</button><button class="preset-btn" data-w="4" data-h="3">4:3</button><button class="preset-btn" data-w="3" data-h="4">3:4</button><button class="preset-btn" data-w="3" data-h="2">3:2</button><button class="preset-btn" data-w="2" data-h="3">2:3</button><button class="preset-btn" data-w="1" data-h="1">1:1</button><div class="num-inputs"><input id="cropRatioW" value="16"><span>:</span><input id="cropRatioH" value="9"><button class="apply-btn" id="applyCropRatio">应用</button></div></div><div style="display:flex;gap:12px;align-items:center;"><label class="upload-btn">📷 上传<input type="file" id="cropFileInput" accept="image/*"></label><button class="btn" id="clearCropBtn">清空</button><label><input type="checkbox" id="cropSnap"> 吸附边缘</label></div><div class="crop-container" id="cropContainer"><img id="cropImage" style="display:none;"><div id="cropBox" class="crop-box"><div class="crop-handle tl" data-corner="tl"></div><div class="crop-handle tr" data-corner="tr"></div><div class="crop-handle bl" data-corner="bl"></div><div class="crop-handle br" data-corner="br"></div></div><div id="cropPlaceholder" class="empty-placeholder">拖入图片或点击上传</div></div></div><div class="panel-right"><div class="output-settings"><label>最大长边</label><input type="number" id="cropMaxSide" value="4090"><label>压缩MB</label><input type="number" id="cropMaxMB" value="10" step="0.1"></div><button class="btn btn-primary" id="cropGenerateBtn">生成裁切</button><button class="btn" id="cropDownloadOrigBtn" disabled>原图</button><button class="btn" id="cropDownloadHighBtn" disabled>高质量JPG</button><button class="btn btn-accent" id="cropDownloadOptBtn" disabled>优化JPG</button><div class="progress-bar" id="cropProgress" style="display:none;"><div class="progress-fill"></div><span class="progress-text">0%</span></div><div class="preview-grid" id="cropPreview"></div></div></div>
+
+    <!-- 图片标记 (最长边改为4090) -->
+    <div class="tab-content" id="tab-mark"><div class="panel"><div class="tips">🖌️ 上传图片 → 工具标记 | 🖼️叠加图层 | 整体透明度 | 可导出透明PNG</div><div class="mark-tools">
+        <select id="markTool"><option value="brush">✏️笔刷</option><option value="line">📏直线</option><option value="rect">⬜矩形</option><option value="ellipse">⭕椭圆</option><option value="text">T文字</option><option value="move">↔️移动</option><option value="eraser">🧹扫把</option></select>
+        <select id="markStyle"><option value="stroke">空心</option><option value="fill">实心</option></select>
+        <input type="color" id="markColor" value="#f59e0b">
+        <input type="range" id="markSize" min="1" max="20" value="3">
+        <span style="font-size:0.7rem;">整体透明度</span>
+        <input type="range" id="markGlobalOpacity" min="0.05" max="1" step="0.05" value="1" style="width:60px;">
+        <select id="markFontSize"><option value="14">小</option><option value="20" selected>中</option><option value="28">大</option></select>
+        <label><input type="checkbox" id="markBold"> <b>B</b></label>
+        <button id="bgNone" class="mini-toggle active">无底</button>
+        <button id="bgWhite" class="mini-toggle">白底</button>
+        <button id="bgBlack" class="mini-toggle">黑底</button>
+        <button class="btn" id="markUndoBtn">撤销</button>
+        <button class="btn" id="markRedoBtn">重做</button>
+        <button class="btn" id="markDeleteSelBtn">删除选中</button>
+        <label class="upload-btn upload-btn-accent">➕叠加图层<input type="file" id="layerFileInput" accept="image/*"></label>
+        <div id="layerOpacityGroup" style="display:none;align-items:center;gap:4px;"><span>图层透明度</span><input type="range" id="layerOpacity" min="0" max="1" step="0.05" value="1" style="width:80px;"></div>
+        <button class="btn btn-soft" id="markExportTransBtn">📤 导出透明标记PNG</button>
+    </div>
+    <div style="display:flex;gap:8px;"><label class="upload-btn">📷 上传图片<input type="file" id="markFileInput" accept="image/*"></label><button class="btn" id="clearMarkBtn">清空画布</button></div>
+    <div class="mark-container" id="markContainer"><img id="markImage" style="display:none;"><canvas id="markCanvas" class="mark-canvas"></canvas><div id="markPlaceholder" class="empty-placeholder">拖入图片或点击上传</div></div></div>
+    <div class="panel-right"><div class="output-settings"><label>最长边</label><input type="number" id="markMaxSide" value="4090"><label>压缩MB</label><input type="number" id="markMaxMB" value="10" step="0.1"></div><button class="btn btn-primary" id="markGenerateBtn">生成标记图</button><button class="btn" id="markDownloadOrigBtn" disabled>原图</button><button class="btn" id="markDownloadHighBtn" disabled>高质量JPG</button><button class="btn btn-accent" id="markDownloadOptBtn" disabled>优化JPG</button><div class="progress-bar" id="markProgress" style="display:none;"><div class="progress-fill"></div><span class="progress-text">0%</span></div><div class="preview-grid" id="markPreview"></div></div></div>
+
+    <!-- 网格叠加 (MediaPipe Face Landmarker + 正交网格) -->
+    <div class="tab-content" id="tab-meshgrid">
+        <div class="panel">
+            <div class="tips">🔲 上传图片 →（可选）检测人脸 → 叠加正交网格 → 导出 PNG。<br>使用 MediaPipe Face Landmarker：脸部模式为<strong>平面矩形区域</strong>内网格，非 3D 曲面贴合。<br>若 <code>file://</code> 无法加载 WASM/模型，请用本地静态服务打开本页（如 <code>python -m http.server</code>）。<br>模型文件自 Google 存储拉取，WASM 自 jsDelivr。</div>
+            <div class="config-row" id="gridmeshModeRow">
+                <button type="button" class="preset-btn" id="gridmeshModeFull" data-gridmesh-mode="full">全图网格</button>
+                <button type="button" class="preset-btn active" id="gridmeshModeFace" data-gridmesh-mode="face">仅脸部区域</button>
+                <button type="button" class="btn" id="gridmeshMoreBtn" style="padding:6px 12px;">更多设置</button>
+            </div>
+            <div class="config-row" id="gridmeshFaceTargetRow">
+                <button type="button" class="preset-btn active" id="gridmeshFaceTargetMain">最大脸</button>
+                <button type="button" class="preset-btn" id="gridmeshFaceTargetAll">全部脸</button>
+            </div>
+            <div class="config-row gridmesh-advanced-row" id="gridmeshClipModeRow">
+                <button type="button" class="preset-btn active" id="gridmeshClipRect">矩形裁剪</button>
+                <button type="button" class="preset-btn" id="gridmeshClipOval">轮廓裁剪</button>
+            </div>
+            <div class="config-row">
+                <span style="font-size:0.8rem;font-weight:600;">横向分段</span>
+                <div class="num-inputs"><input type="number" id="gridmeshCols" value="50" min="2" max="200" title="Horizontal segments"></div>
+                <span style="font-size:0.8rem;font-weight:600;">纵向分段</span>
+                <div class="num-inputs"><input type="number" id="gridmeshRows" value="50" min="2" max="200" title="Vertical segments"></div>
+            </div>
+            <div class="config-row" style="gap:12px;">
+                <span style="font-size:0.8rem;font-weight:600;">线宽</span>
+                <input type="range" id="gridmeshLineWidth" min="1" max="8" value="1" style="width:100px;">
+                <span style="font-size:0.8rem;font-weight:600;">透明度</span>
+                <input type="range" id="gridmeshOpacity" min="0.05" max="1" step="0.05" value="0.05" style="width:90px;">
+                <span style="font-size:0.8rem;font-weight:600;">颜色</span>
+                <input type="color" id="gridmeshColor" value="#ffffff">
+            </div>
+            <div class="config-row gridmesh-advanced-row">
+                <span style="font-size:0.8rem;font-weight:600;">脸部边距</span>
+                <input type="range" id="gridmeshFaceMargin" min="0" max="0.35" step="0.01" value="0.1" style="width:120px;" title="Relative to face box max side">
+                <span style="font-size:0.72rem;color:var(--text-light);">相对脸框最大边</span>
+            </div>
+            <div class="config-row gridmesh-advanced-row" style="gap:10px;">
+                <span style="font-size:0.8rem;font-weight:600;">检测脸数上限</span>
+                <div class="num-inputs"><input type="number" id="gridmeshDetectMaxFaces" value="20" min="1" max="50" title="Max detected faces"></div>
+                <span style="font-size:0.8rem;font-weight:600;">检测阈值</span>
+                <input type="range" id="gridmeshDetectThreshold" min="0.05" max="0.8" step="0.01" value="0.25" style="width:120px;" title="Detection confidence threshold">
+                <span id="gridmeshDetectThresholdLabel" style="font-size:0.75rem;color:var(--text-light);min-width:40px;">0.25</span>
+            </div>
+            <div class="config-row gridmesh-advanced-row" style="gap:10px;">
+                <span style="font-size:0.8rem;font-weight:600;">扫描强度</span>
+                <input type="range" id="gridmeshScanLevel" min="0" max="2" step="1" value="2" style="width:120px;" title="0=fast 1=standard 2=deep">
+                <span id="gridmeshScanLevelLabel" style="font-size:0.75rem;color:var(--text-light);min-width:70px;">深度</span>
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;align-items:center;">
+                <label class="upload-btn">📷 上传<input type="file" id="gridmeshFileInput" accept="image/*"></label>
+                <button class="btn" type="button" id="gridmeshDetectBtn" disabled>检测人脸</button>
+                <button class="btn" type="button" id="gridmeshClearBtn">清空</button>
+            </div>
+            <div class="info-row" id="gridmeshStatus">未加载图片</div>
+            <div class="gridmesh-container" id="gridmeshContainer">
+                <img id="gridmeshImage" alt="" style="display:none;">
+                <canvas id="gridmeshCanvas" class="gridmesh-canvas"></canvas>
+                <div id="gridmeshPlaceholder" class="empty-placeholder">拖入图片或点击上传</div>
+            </div>
+        </div>
+        <div class="panel-right">
+            <button class="btn btn-primary" type="button" id="gridmeshExportBtn" disabled>导出合成 PNG</button>
+            <p style="font-size:0.82rem;color:var(--text-light);margin-top:12px;line-height:1.5;">导出分辨率与源图一致；调节控件后预览即时更新。首次检测会下载模型，可能需要数秒。</p>
+        </div>
+    </div>
+</div>
+
+<script>
+(function() {
+    const toast = document.getElementById('toast');
+    function showToast(m,t){ toast.textContent=m;toast.className='toast '+(t||'')+' show';clearTimeout(toast._t);toast._t=setTimeout(()=>toast.classList.remove('show'),2500); }
+    function downloadFile(url,fn){ const a=document.createElement('a');a.href=url;a.download=fn;document.body.appendChild(a);a.click();document.body.removeChild(a); }
+    async function compressToSize(dataUrl,maxBytes,qS,qE,st=12){ const img=new Image();await new Promise(r=>{img.onload=r;img.src=dataUrl;});const c=document.createElement('canvas');c.width=img.width;c.height=img.height;c.getContext('2d').drawImage(img,0,0);let lo=qS,hi=qE,best=null;for(let i=0;i<st;i++){const q=(lo+hi)/2;const b=await new Promise(r=>c.toBlob(r,'image/jpeg',q));if(b.size<=maxBytes){best=b;lo=q;}else hi=q;}if(!best)best=await new Promise(r=>c.toBlob(r,'image/jpeg',lo));return best; }
+    function setProgress(id,p){ const bar=document.getElementById(id);if(bar){bar.style.display='flex';bar.querySelector('.progress-fill').style.width=p+'%';bar.querySelector('.progress-text').textContent=p+'%';} }
+    function hideProgress(id){ const bar=document.getElementById(id);if(bar)bar.style.display='none'; }
+    const EMPTY='拖入图片或点击上传';
+    function bindContainerUpload(container, input, options) {
+        if (!container || !input) return;
+        const ignoreSelectors = (options && options.ignoreSelectors) || [];
+        container.tabIndex = 0;
+        container.addEventListener('click', function(e) {
+            for (let i = 0; i < ignoreSelectors.length; i++) {
+                if (e.target.closest(ignoreSelectors[i])) return;
+            }
+            if (e.target.closest('button') || e.target.closest('input') || e.target.closest('select') || e.target.closest('label')) return;
+            input.click();
+        });
+        container.addEventListener('keydown', function(e) {
+            if (e.key === 'Enter' || e.key === ' ') {
+                e.preventDefault();
+                input.click();
+            }
+        });
+    }
+
+    // ======== 宫格拼图 ========
+    let gridCols=2,gridRows=2,gridImages=[],gridOrder=[],gridResults=[],gridDrag=null;
+    function gridInfo(){ document.getElementById('gridCount').textContent=gridImages.length; document.getElementById('gridRequired').textContent=gridCols*gridRows; }
+    function renderGrid(){const area=document.getElementById('gridSortArea');area.innerHTML='';if(!gridImages.length){area.style.gridTemplateColumns='repeat(2,var(--thumb-size))';area.innerHTML=`<div class="empty-placeholder full-line">${EMPTY}</div>`;gridInfo();return;}area.style.gridTemplateColumns=`repeat(${gridCols},var(--thumb-size))`;gridOrder.forEach((idx,pos)=>{const d=gridImages[idx];const w=document.createElement('div');w.className='thumb-wrapper';w.dataset.pos=pos;const t=document.createElement('img');t.className='thumb';t.src=d.dataUrl;t.draggable=true;t.addEventListener('dragstart',e=>{gridDrag=pos;});t.addEventListener('dragover',e=>{e.preventDefault();t.classList.add('drag-over');});t.addEventListener('dragleave',()=>t.classList.remove('drag-over'));t.addEventListener('drop',e=>{e.preventDefault();const tg=e.target.closest('.thumb-wrapper');if(tg&&gridDrag!=null){const tp=parseInt(tg.dataset.pos);if(tp!==gridDrag){const m=gridOrder.splice(gridDrag,1)[0];gridOrder.splice(tp,0,m);renderGrid();}}gridDrag=null;});t.addEventListener('dragend',()=>document.querySelectorAll('.thumb.drag-over').forEach(el=>el.classList.remove('drag-over')));const r=document.createElement('button');r.className='remove-btn';r.textContent='×';r.setAttribute('aria-label','移除图片');r.onclick=()=>{gridImages.splice(idx,1);gridOrder=gridOrder.filter(i=>i!==idx).map(i=>i>idx?i-1:i);renderGrid();};w.appendChild(t);w.appendChild(r);area.appendChild(w);});gridInfo();}
+    function addGridFiles(files){files.forEach(f=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{gridImages.push({id:Date.now(),img,dataUrl:e.target.result});gridOrder.push(gridImages.length-1);renderGrid();};img.src=e.target.result;};r.readAsDataURL(f);});}
+    function setGrid(col,row){gridCols=col;gridRows=row;document.getElementById('gridCols').value=col;document.getElementById('gridRows').value=row;document.querySelectorAll('#tab-grid .preset-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.cols)===col&&parseInt(b.dataset.rows)===row));gridOrder=gridImages.map((_,i)=>i);renderGrid();}
+    document.getElementById('gridFileInput').addEventListener('change',e=>{if(e.target.files.length)addGridFiles(Array.from(e.target.files));e.target.value='';});
+    bindContainerUpload(document.getElementById('gridSortArea'),document.getElementById('gridFileInput'));
+    document.getElementById('applyGridBtn').addEventListener('click',()=>setGrid(parseInt(document.getElementById('gridCols').value)||2,parseInt(document.getElementById('gridRows').value)||2));
+    document.getElementById('clearGridBtn').addEventListener('click',()=>{gridImages=[];gridOrder=[];renderGrid();document.getElementById('gridPreview').innerHTML='';});
+    document.querySelectorAll('#tab-grid .preset-btn').forEach(b=>b.addEventListener('click',()=>setGrid(parseInt(b.dataset.cols),parseInt(b.dataset.rows))));
+
+    // 通用拼接函数 (上下/左右)
+    async function mergeTwoImages(mode) {
+        if (gridImages.length < 2) { showToast('至少需要两张图片'); return; }
+        const maxSide = parseInt(document.getElementById('gridMaxSide').value) || 5090;
+        const maxBytes = (parseFloat(document.getElementById('gridMaxMB').value) || 10) * 1024 * 1024;
+        // 按排列顺序取前两张图片
+        const idx1 = gridOrder[0], idx2 = gridOrder[1];
+        const img1 = gridImages[idx1].img, img2 = gridImages[idx2].img;
+        const w1 = img1.width, h1 = img1.height, w2 = img2.width, h2 = img2.height;
+
+        let canvasW, canvasH;
+        let scale1, scale2;
+
+        if (mode === 'vertical') { // 上下拼图
+            const minW = Math.min(w1, w2);
+            scale1 = minW / w1; scale2 = minW / w2;
+            const newH1 = h1 * scale1, newH2 = h2 * scale2;
+            canvasW = minW; canvasH = newH1 + newH2;
+        } else { // 左右拼图
+            const minH = Math.min(h1, h2);
+            scale1 = minH / h1; scale2 = minH / h2;
+            const newW1 = w1 * scale1, newW2 = w2 * scale2;
+            canvasW = newW1 + newW2; canvasH = minH;
+        }
+
+        // 按最大长边缩放整个画布
+        const maxDim = Math.max(canvasW, canvasH);
+        if (maxDim > maxSide) {
+            const totalScale = maxSide / maxDim;
+            canvasW = Math.round(canvasW * totalScale);
+            canvasH = Math.round(canvasH * totalScale);
+            scale1 *= totalScale; scale2 *= totalScale;
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = canvasW; canvas.height = canvasH;
+        const ctx = canvas.getContext('2d');
+        ctx.fillStyle = '#fff'; ctx.fillRect(0, 0, canvasW, canvasH);
+
+        if (mode === 'vertical') {
+            ctx.drawImage(img1, 0, 0, canvasW, h1 * scale1);
+            ctx.drawImage(img2, 0, h1 * scale1, canvasW, h2 * scale2);
+        } else {
+            ctx.drawImage(img1, 0, 0, w1 * scale1, canvasH);
+            ctx.drawImage(img2, w1 * scale1, 0, w2 * scale2, canvasH);
+        }
+
+        const dataUrl = canvas.toDataURL('image/png');
+        const highBlob = await compressToSize(dataUrl, maxBytes, 0.5, 1.0);
+        const optBlob = await compressToSize(dataUrl, maxBytes, 0.2, 0.95);
+        // 将结果加入gridResults，并显示
+        gridResults = [{ dataUrl, highBlob, optBlob }];
+        const prev = document.getElementById('gridPreview');
+        prev.innerHTML = '';
+        const card = document.createElement('div'); card.className = 'card';
+        card.innerHTML = `<img src="${dataUrl}"><div class="info">${mode==='vertical'?'上下拼图':'左右拼图'} | ${canvas.width}×${canvas.height}</div>`;
+        const acts = document.createElement('div'); acts.className = 'actions';
+        const ob = document.createElement('button'); ob.className = 'mini-btn'; ob.textContent = '原图'; ob.onclick = () => downloadFile(dataUrl, `merge-${mode}.png`);
+        const hb = document.createElement('button'); hb.className = 'mini-btn'; hb.textContent = '高质量JPG'; hb.onclick = () => { const u = URL.createObjectURL(highBlob); downloadFile(u, `merge-${mode}-high.jpg`); setTimeout(() => URL.revokeObjectURL(u), 3000); };
+        const opb = document.createElement('button'); opb.className = 'mini-btn'; opb.textContent = '优化JPG'; opb.onclick = () => { const u = URL.createObjectURL(optBlob); downloadFile(u, `merge-${mode}-opt.jpg`); setTimeout(() => URL.revokeObjectURL(u), 3000); };
+        acts.append(ob, hb, opb); card.appendChild(acts); prev.appendChild(card);
+        document.getElementById('downloadGridOrigBtn').disabled = false;
+        document.getElementById('downloadGridHighBtn').disabled = false;
+        document.getElementById('downloadGridOptBtn').disabled = false;
+    }
+
+    document.getElementById('verticalMergeBtn').addEventListener('click', () => mergeTwoImages('vertical'));
+    document.getElementById('horizontalMergeBtn').addEventListener('click', () => mergeTwoImages('horizontal'));
+
+    // 批量拼合 (保持不变)
+    async function mergeGrid(){const maxSide=parseInt(document.getElementById('gridMaxSide').value)||5090,maxBytes=(parseFloat(document.getElementById('gridMaxMB').value)||10)*1024*1024;const gs=gridCols*gridRows;const groups=[];for(let i=0;i<gridOrder.length;i+=gs){const sub=gridOrder.slice(i,i+gs).map(idx=>gridImages[idx]).filter(Boolean);if(sub.length)groups.push(sub);}if(!groups.length){showToast('没有有效的图片组');return;}gridResults=[];const prev=document.getElementById('gridPreview');prev.innerHTML='';setProgress('gridProgress',0);for(let gi=0;gi<groups.length;gi++){const group=groups[gi];const w=group[0].img.width,h=group[0].img.height;const canvas=document.createElement('canvas');canvas.width=gridCols*w;canvas.height=gridRows*h;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,canvas.width,canvas.height);group.forEach((imgData,pos)=>{const r=Math.floor(pos/gridCols),c=pos%gridCols;const scale=Math.min(w/imgData.img.width,h/imgData.img.height);ctx.drawImage(imgData.img,c*w+(w-imgData.img.width*scale)/2,r*h+(h-imgData.img.height*scale)/2,imgData.img.width*scale,imgData.img.height*scale);});if(Math.max(canvas.width,canvas.height)>maxSide){const sc=Math.min(maxSide/canvas.width,maxSide/canvas.height);const nc=document.createElement('canvas');nc.width=Math.round(canvas.width*sc);nc.height=Math.round(canvas.height*sc);nc.getContext('2d').drawImage(canvas,0,0,nc.width,nc.height);canvas.width=nc.width;canvas.height=nc.height;canvas.getContext('2d').drawImage(nc,0,0);}const dataUrl=canvas.toDataURL('image/png');const highBlob=await compressToSize(dataUrl,maxBytes,0.5,1.0);const optBlob=await compressToSize(dataUrl,maxBytes,0.2,0.95);gridResults.push({dataUrl,highBlob,optBlob});setProgress('gridProgress',Math.round((gi+1)/groups.length*100));const card=document.createElement('div');card.className='card';card.innerHTML=`<img src="${dataUrl}"><div class="info">组${gi+1} | ${canvas.width}×${canvas.height}</div>`;const acts=document.createElement('div');acts.className='actions';const ob=document.createElement('button');ob.className='mini-btn';ob.textContent='原图';ob.onclick=()=>downloadFile(dataUrl,`grid-${gi+1}.png`);const hb=document.createElement('button');hb.className='mini-btn';hb.textContent='高质量JPG';hb.onclick=()=>{const u=URL.createObjectURL(highBlob);downloadFile(u,`grid-${gi+1}-high.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);};const opb=document.createElement('button');opb.className='mini-btn';opb.textContent='优化JPG';opb.onclick=()=>{const u=URL.createObjectURL(optBlob);downloadFile(u,`grid-${gi+1}-opt.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);};acts.append(ob,hb,opb);card.appendChild(acts);prev.appendChild(card);}hideProgress('gridProgress');document.getElementById('downloadGridOrigBtn').disabled=document.getElementById('downloadGridHighBtn').disabled=document.getElementById('downloadGridOptBtn').disabled=gridResults.length===0;}
+    document.getElementById('mergeGridBtn').addEventListener('click',mergeGrid);
+    document.getElementById('downloadGridOrigBtn').addEventListener('click',()=>gridResults.forEach((r,i)=>downloadFile(r.dataUrl,`grid-${i+1}.png`)));
+    document.getElementById('downloadGridHighBtn').addEventListener('click',()=>gridResults.forEach((r,i)=>{const u=URL.createObjectURL(r.highBlob);downloadFile(u,`grid-${i+1}-high.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);}));
+    document.getElementById('downloadGridOptBtn').addEventListener('click',()=>gridResults.forEach((r,i)=>{const u=URL.createObjectURL(r.optBlob);downloadFile(u,`grid-${i+1}-opt.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);}));
+
+    // ======== 画布拼图 ========
+    let canvasRatio={w:16,h:9},canvasImages=[],canvasResult=null;
+    function canvasUI(){document.querySelectorAll('#tab-canvas .preset-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.w)===canvasRatio.w&&parseInt(b.dataset.h)===canvasRatio.h));document.getElementById('canvasW').value=canvasRatio.w;document.getElementById('canvasH').value=canvasRatio.h;}
+    function renderCanvas(){const area=document.getElementById('canvasSortArea');area.innerHTML='';area.style.gridTemplateColumns='repeat(auto-fill,var(--thumb-size))';if(!canvasImages.length){area.innerHTML=`<div class="empty-placeholder">${EMPTY}</div>`;return;}canvasImages.forEach((d,i)=>{const w=document.createElement('div');w.className='thumb-wrapper';const t=document.createElement('img');t.className='thumb';t.src=d.dataUrl;const r=document.createElement('button');r.className='remove-btn';r.textContent='×';r.onclick=()=>{canvasImages.splice(i,1);renderCanvas();};w.appendChild(t);w.appendChild(r);area.appendChild(w);});}
+    function addCanvasFiles(files){files.forEach(f=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{canvasImages.push({id:Date.now(),img,dataUrl:e.target.result});renderCanvas();};img.src=e.target.result;};r.readAsDataURL(f);});}
+    document.getElementById('canvasFileInput').addEventListener('change',e=>{if(e.target.files.length)addCanvasFiles(Array.from(e.target.files));e.target.value='';});
+    bindContainerUpload(document.getElementById('canvasSortArea'),document.getElementById('canvasFileInput'));
+    document.getElementById('applyCanvasRatio').addEventListener('click',()=>{canvasRatio={w:parseInt(document.getElementById('canvasW').value)||16,h:parseInt(document.getElementById('canvasH').value)||9};canvasUI();});
+    document.getElementById('clearCanvasBtn').addEventListener('click',()=>{canvasImages=[];renderCanvas();document.getElementById('canvasPreview').innerHTML='';});
+    document.querySelectorAll('#tab-canvas .preset-btn').forEach(b=>b.addEventListener('click',()=>{canvasRatio={w:parseInt(b.dataset.w),h:parseInt(b.dataset.h)};canvasUI();}));
+    async function mergeCanvas(){if(!canvasImages.length)return;const maxSide=parseInt(document.getElementById('canvasMaxSide').value)||4090,maxBytes=(parseFloat(document.getElementById('canvasMaxMB').value)||10)*1024*1024;setProgress('canvasProgress',0);const tr=canvasRatio.w/canvasRatio.h,pad=10;const cols=Math.ceil(Math.sqrt(canvasImages.length)),rows=Math.ceil(canvasImages.length/cols);let cw,ch;if(tr>=1){cw=maxSide;ch=Math.round(maxSide/tr);}else{ch=maxSide;cw=Math.round(maxSide*tr);}const cellW=(cw-pad*(cols+1))/cols,cellH=(ch-pad*(rows+1))/rows;const canvas=document.createElement('canvas');canvas.width=cw;canvas.height=ch;const ctx=canvas.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,cw,ch);canvasImages.forEach((d,i)=>{const r=Math.floor(i/cols),c=i%cols;const x=pad+c*(cellW+pad),y=pad+r*(cellH+pad);const scale=Math.min(cellW/d.img.width,cellH/d.img.height);ctx.drawImage(d.img,x+(cellW-d.img.width*scale)/2,y+(cellH-d.img.height*scale)/2,d.img.width*scale,d.img.height*scale);});setProgress('canvasProgress',30);const dataUrl=canvas.toDataURL('image/png');const highBlob=await compressToSize(dataUrl,maxBytes,0.5,1.0);setProgress('canvasProgress',70);const optBlob=await compressToSize(dataUrl,maxBytes,0.2,0.95);canvasResult={dataUrl,highBlob,optBlob};const prev=document.getElementById('canvasPreview');prev.innerHTML='';const card=document.createElement('div');card.className='card';card.innerHTML=`<img src="${dataUrl}"><div class="info">${canvasRatio.w}:${canvasRatio.h} | ${cw}×${ch}</div>`;const acts=document.createElement('div');acts.className='actions';const ob=document.createElement('button');ob.className='mini-btn';ob.textContent='原图';ob.onclick=()=>downloadFile(dataUrl,'canvas.png');const hb=document.createElement('button');hb.className='mini-btn';hb.textContent='高质量JPG';hb.onclick=()=>{const u=URL.createObjectURL(highBlob);downloadFile(u,'canvas-high.jpg');setTimeout(()=>URL.revokeObjectURL(u),3000);};const opb=document.createElement('button');opb.className='mini-btn';opb.textContent='优化JPG';opb.onclick=()=>{const u=URL.createObjectURL(optBlob);downloadFile(u,'canvas-opt.jpg');setTimeout(()=>URL.revokeObjectURL(u),3000);};acts.append(ob,hb,opb);card.appendChild(acts);prev.appendChild(card);setProgress('canvasProgress',100);hideProgress('canvasProgress');document.getElementById('downloadCanvasOrigBtn').disabled=document.getElementById('downloadCanvasHighBtn').disabled=document.getElementById('downloadCanvasOptBtn').disabled=false;}
+    document.getElementById('mergeCanvasBtn').addEventListener('click',mergeCanvas);
+    document.getElementById('downloadCanvasOrigBtn').addEventListener('click',()=>canvasResult&&downloadFile(canvasResult.dataUrl,'canvas.png'));
+    document.getElementById('downloadCanvasHighBtn').addEventListener('click',()=>{if(!canvasResult)return;const u=URL.createObjectURL(canvasResult.highBlob);downloadFile(u,'canvas-high.jpg');setTimeout(()=>URL.revokeObjectURL(u),3000);});
+    document.getElementById('downloadCanvasOptBtn').addEventListener('click',()=>{if(!canvasResult)return;const u=URL.createObjectURL(canvasResult.optBlob);downloadFile(u,'canvas-opt.jpg');setTimeout(()=>URL.revokeObjectURL(u),3000);});
+
+    // ======== 图片压缩 ========
+    let compressMode='original',compressImages=[];
+    function renderCompress(){const area=document.getElementById('compressSortArea');area.innerHTML='';area.style.gridTemplateColumns='repeat(auto-fill,var(--thumb-size))';if(!compressImages.length){area.innerHTML=`<div class="empty-placeholder">${EMPTY}</div>`;return;}compressImages.forEach((d,i)=>{const w=document.createElement('div');w.className='thumb-wrapper';const t=document.createElement('img');t.className='thumb';t.src=d.dataUrl;const r=document.createElement('button');r.className='remove-btn';r.textContent='×';r.onclick=()=>{compressImages.splice(i,1);renderCompress();};w.appendChild(t);w.appendChild(r);area.appendChild(w);});}
+    function addCompressFiles(files){files.forEach(f=>{const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{compressImages.push({img,dataUrl:e.target.result,name:f.name.replace(/\.[^.]+$/,'')});renderCompress();};img.src=e.target.result;};r.readAsDataURL(f);});}
+    document.getElementById('compressFileInput').addEventListener('change',e=>{if(e.target.files.length)addCompressFiles(Array.from(e.target.files));e.target.value='';});
+    bindContainerUpload(document.getElementById('compressSortArea'),document.getElementById('compressFileInput'));
+    document.getElementById('clearCompressBtn').addEventListener('click',()=>{compressImages=[];renderCompress();});
+    document.getElementById('compressOriginalBtn').addEventListener('click',()=>{compressMode='original';document.getElementById('compressOriginalBtn').classList.add('active');document.getElementById('compressCustomBtn').classList.remove('active');});
+    document.getElementById('compressCustomBtn').addEventListener('click',()=>{compressMode='custom';document.getElementById('compressCustomBtn').classList.add('active');document.getElementById('compressOriginalBtn').classList.remove('active');});
+    async function compressAll(mode){if(!compressImages.length)return;const maxBytes=(parseFloat(document.getElementById('compressMaxMB').value)||10)*1024*1024;setProgress('compressProgress',0);for(let i=0;i<compressImages.length;i++){const d=compressImages[i];const img=d.img;let canvas;if(compressMode==='original'){canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;canvas.getContext('2d').drawImage(img,0,0);}else{const ms=parseInt(document.getElementById('compressMaxSide').value)||5090;const sc=Math.min(ms/img.width,ms/img.height,1);canvas=document.createElement('canvas');canvas.width=Math.round(img.width*sc);canvas.height=Math.round(img.height*sc);canvas.getContext('2d').drawImage(img,0,0,canvas.width,canvas.height);}const dataUrl=canvas.toDataURL('image/jpeg',0.92);let blob;if(mode==='high')blob=await compressToSize(dataUrl,maxBytes,0.5,1.0);else if(mode==='opt')blob=await compressToSize(dataUrl,maxBytes,0.2,0.95);else blob=await compressToSize(dataUrl,maxBytes,0.1,0.6);const suf=mode==='high'?'-P':(mode==='opt'?'-M':'-S');const url=URL.createObjectURL(blob);downloadFile(url,`${d.name||'compressed'}${suf}.jpg`);setTimeout(()=>URL.revokeObjectURL(url),3000);setProgress('compressProgress',Math.round((i+1)/compressImages.length*100));}hideProgress('compressProgress');}
+    document.getElementById('compressHighBtn').addEventListener('click',()=>compressAll('high'));
+    document.getElementById('compressOptBtn').addEventListener('click',()=>compressAll('opt'));
+    document.getElementById('compressWebBtn').addEventListener('click',()=>compressAll('web'));
+
+    // ======== 拆分宫格 ========
+    let splitCols=2,splitRows=2,splitImage=null;
+    function splitUI(){document.querySelectorAll('#tab-split .preset-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.cols)===splitCols&&parseInt(b.dataset.rows)===splitRows));document.getElementById('splitCols').value=splitCols;document.getElementById('splitRows').value=splitRows;}
+    function renderSplit(){const area=document.getElementById('splitSortArea');area.innerHTML='';area.style.gridTemplateColumns='repeat(auto-fill,var(--thumb-size))';if(!splitImage){area.innerHTML=`<div class="empty-placeholder">${EMPTY}</div>`;return;}const w=document.createElement('div');w.className='thumb-wrapper';const t=document.createElement('img');t.className='thumb';t.src=splitImage.dataUrl;const r=document.createElement('button');r.className='remove-btn';r.textContent='×';r.onclick=()=>{splitImage=null;renderSplit();};w.appendChild(t);w.appendChild(r);area.appendChild(w);}
+    function setSplitImage(file){const reader=new FileReader();reader.onload=e=>{const img=new Image();img.onload=()=>{splitImage={img,dataUrl:e.target.result,name:file.name.replace(/\.[^.]+$/,'')};renderSplit();};img.src=e.target.result;};reader.readAsDataURL(file);}
+    document.getElementById('splitFileInput').addEventListener('change',e=>{if(e.target.files[0])setSplitImage(e.target.files[0]);e.target.value='';});
+    bindContainerUpload(document.getElementById('splitSortArea'),document.getElementById('splitFileInput'));
+    document.getElementById('clearSplitBtn').addEventListener('click',()=>{splitImage=null;renderSplit();});
+    document.getElementById('applySplitBtn').addEventListener('click',()=>{splitCols=parseInt(document.getElementById('splitCols').value)||2;splitRows=parseInt(document.getElementById('splitRows').value)||2;splitUI();});
+    document.querySelectorAll('#tab-split .preset-btn').forEach(b=>b.addEventListener('click',()=>{splitCols=parseInt(b.dataset.cols);splitRows=parseInt(b.dataset.rows);splitUI();}));
+    async function splitAndDownload(mode){if(!splitImage)return;const maxBytes=(parseFloat(document.getElementById('splitMaxMB').value)||10)*1024*1024;const img=splitImage.img;const pw=img.width/splitCols,ph=img.height/splitRows;setProgress('splitProgress',0);const total=splitCols*splitRows;let cnt=0;for(let r=0;r<splitRows;r++){for(let c=0;c<splitCols;c++){const canvas=document.createElement('canvas');canvas.width=pw;canvas.height=ph;canvas.getContext('2d').drawImage(img,c*pw,r*ph,pw,ph,0,0,pw,ph);if(mode==='orig'){downloadFile(canvas.toDataURL('image/png'),`${splitImage.name||'split'}-${r}-${c}.png`);}else{const dataUrl=canvas.toDataURL('image/jpeg',0.92);let blob;if(mode==='high')blob=await compressToSize(dataUrl,maxBytes,0.5,1.0);else blob=await compressToSize(dataUrl,maxBytes,0.2,0.95);const url=URL.createObjectURL(blob);downloadFile(url,`${splitImage.name||'split'}-${r}-${c}.jpg`);setTimeout(()=>URL.revokeObjectURL(url),3000);}cnt++;setProgress('splitProgress',Math.round(cnt/total*100));}}hideProgress('splitProgress');}
+    document.getElementById('splitOrigBtn').addEventListener('click',()=>splitAndDownload('orig'));
+    document.getElementById('splitHighBtn').addEventListener('click',()=>splitAndDownload('high'));
+    document.getElementById('splitOptBtn').addEventListener('click',()=>splitAndDownload('opt'));
+
+    // ======== 裁切图片 ========
+    let cropRatio={w:16,h:9},cropImage=null,cropDrag=false,cropResizing=false,cropCorner='',cropStart={},cropInit={};
+    const cropBox=document.getElementById('cropBox'),cropImg=document.getElementById('cropImage'),cropP=document.getElementById('cropPlaceholder'),cropCont=document.getElementById('cropContainer'),cropSnap=document.getElementById('cropSnap');
+    function cropUI(){document.querySelectorAll('#tab-crop .preset-btn').forEach(b=>b.classList.toggle('active',parseInt(b.dataset.w)===cropRatio.w&&parseInt(b.dataset.h)===cropRatio.h));document.getElementById('cropRatioW').value=cropRatio.w;document.getElementById('cropRatioH').value=cropRatio.h;}
+    document.querySelectorAll('#tab-crop .preset-btn').forEach(b=>b.addEventListener('click',()=>{cropRatio={w:parseInt(b.dataset.w),h:parseInt(b.dataset.h)};cropUI();if(cropImage)updateCrop();}));
+    document.getElementById('applyCropRatio').addEventListener('click',()=>{cropRatio={w:parseInt(document.getElementById('cropRatioW').value)||16,h:parseInt(document.getElementById('cropRatioH').value)||9};cropUI();if(cropImage)updateCrop();});
+    function setCropImage(file){const r=new FileReader();r.onload=e=>{const img=new Image();img.onload=()=>{cropImage={img,dataUrl:e.target.result,name:file.name.replace(/\.[^.]+$/,'')};cropImg.src=e.target.result;cropImg.style.display='block';cropP.style.display='none';updateCrop();};img.src=e.target.result;};r.readAsDataURL(file);}
+    const cropFileInput=document.getElementById('cropFileInput');
+    document.getElementById('cropFileInput').addEventListener('change',e=>{if(e.target.files[0])setCropImage(e.target.files[0]);e.target.value='';});
+    bindContainerUpload(cropCont,cropFileInput,{ignoreSelectors:['#cropBox']});
+    document.getElementById('clearCropBtn').addEventListener('click',()=>{cropImage=null;cropImg.style.display='none';cropP.style.display='block';cropBox.style.display='none';});
+    function updateCrop(){if(!cropImage)return;const ir=cropImg.getBoundingClientRect(),cr=cropCont.getBoundingClientRect();const iL=ir.left-cr.left,iT=ir.top-cr.top,iW=ir.width,iH=ir.height;const tr=cropRatio.w/cropRatio.h;let bw,bh;if(iW/iH>tr){bh=iH*0.6;bw=bh*tr;}else{bw=iW*0.6;bh=bw/tr;}let left=iL+(iW-bw)/2,top=iT+(iH-bh)/2;if(cropSnap.checked){left=Math.max(iL,Math.min(left,iL+iW-bw));top=Math.max(iT,Math.min(top,iT+iH-bh));}cropBox.style.width=bw+'px';cropBox.style.height=bh+'px';cropBox.style.left=left+'px';cropBox.style.top=top+'px';cropBox.style.display='block';}
+    cropBox.addEventListener('mousedown',e=>{if(e.target.classList.contains('crop-handle')){cropResizing=true;cropCorner=e.target.getAttribute('data-corner');cropStart={x:e.clientX,y:e.clientY};cropInit={left:parseInt(cropBox.style.left),top:parseInt(cropBox.style.top),w:parseInt(cropBox.style.width),h:parseInt(cropBox.style.height)};e.stopPropagation();e.preventDefault();}else{cropDrag=true;cropStart={x:e.clientX,y:e.clientY};cropInit={left:parseInt(cropBox.style.left),top:parseInt(cropBox.style.top),w:parseInt(cropBox.style.width),h:parseInt(cropBox.style.height)};document.body.style.cursor='grabbing';}});
+    window.addEventListener('mousemove',e=>{if(!cropImage)return;const ir=cropImg.getBoundingClientRect(),cr=cropCont.getBoundingClientRect();const iL=ir.left-cr.left,iT=ir.top-cr.top,iW=ir.width,iH=ir.height;const tr=cropRatio.w/cropRatio.h;if(cropDrag){const dx=e.clientX-cropStart.x,dy=e.clientY-cropStart.y;let nl=cropInit.left+dx,nt=cropInit.top+dy;if(cropSnap.checked){nl=Math.max(iL,Math.min(nl,iL+iW-cropInit.w));nt=Math.max(iT,Math.min(nt,iT+iH-cropInit.h));}cropBox.style.left=nl+'px';cropBox.style.top=nt+'px';}else if(cropResizing){const dx=e.clientX-cropStart.x,dy=e.clientY-cropStart.y;let nl=cropInit.left,nt=cropInit.top,nw=cropInit.w,nh=cropInit.h;if(cropCorner==='br'){nw=Math.max(20,cropInit.w+dx);nh=nw/tr;}else if(cropCorner==='tl'){nw=Math.max(20,cropInit.w-dx);nh=nw/tr;nl=cropInit.left+cropInit.w-nw;nt=cropInit.top+cropInit.h-nh;}else if(cropCorner==='tr'){nw=Math.max(20,cropInit.w+dx);nh=nw/tr;nt=cropInit.top+cropInit.h-nh;}else if(cropCorner==='bl'){nw=Math.max(20,cropInit.w-dx);nh=nw/tr;nl=cropInit.left+cropInit.w-nw;}if(cropSnap.checked){nl=Math.max(iL,Math.min(nl,iL+iW-nw));nt=Math.max(iT,Math.min(nt,iT+iH-nh));}cropBox.style.left=nl+'px';cropBox.style.top=nt+'px';cropBox.style.width=nw+'px';cropBox.style.height=nh+'px';}});
+    window.addEventListener('mouseup',()=>{cropDrag=false;cropResizing=false;document.body.style.cursor='';});
+    async function generateCrop(){if(!cropImage)return;const img=cropImage.img,cr=cropCont.getBoundingClientRect(),ir=cropImg.getBoundingClientRect();const sx=img.width/ir.width,sy=img.height/ir.height;const boxL=(parseInt(cropBox.style.left)-(ir.left-cr.left))*sx;const boxT=(parseInt(cropBox.style.top)-(ir.top-cr.top))*sy;const boxW=parseInt(cropBox.style.width)*sx,boxH=parseInt(cropBox.style.height)*sy;const c=document.createElement('canvas');c.width=Math.round(boxW);c.height=Math.round(boxH);const ctx=c.getContext('2d');ctx.fillStyle='#fff';ctx.fillRect(0,0,c.width,c.height);ctx.drawImage(img,-boxL,-boxT,img.width,img.height);const dataUrl=c.toDataURL('image/png');const maxBytes=(parseFloat(document.getElementById('cropMaxMB').value)||10)*1024*1024;const highBlob=await compressToSize(dataUrl,maxBytes,0.5,1.0);const optBlob=await compressToSize(dataUrl,maxBytes,0.2,0.95);const prev=document.getElementById('cropPreview');const card=document.createElement('div');card.className='card';card.innerHTML=`<img src="${dataUrl}"><div class="info">${cropImage.name}_crop | ${c.width}×${c.height}</div>`;const acts=document.createElement('div');acts.className='actions';const ob=document.createElement('button');ob.className='mini-btn';ob.textContent='原图';ob.onclick=()=>downloadFile(dataUrl,`${cropImage.name}_crop.png`);const hb=document.createElement('button');hb.className='mini-btn';hb.textContent='高质量JPG';hb.onclick=()=>{const u=URL.createObjectURL(highBlob);downloadFile(u,`${cropImage.name}_crop-high.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);};const opb=document.createElement('button');opb.className='mini-btn';opb.textContent='优化JPG';opb.onclick=()=>{const u=URL.createObjectURL(optBlob);downloadFile(u,`${cropImage.name}_crop-opt.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);};acts.append(ob,hb,opb);card.appendChild(acts);prev.appendChild(card);}
+    document.getElementById('cropGenerateBtn').addEventListener('click',generateCrop);
+
+    // ======== 图片标记 (v1.2.1 保持原功能) ========
+    let markImage=null,markShapes=[],markHistory=[],markHistoryIdx=-1,markSel=null,markDrawing=false,markStart={},markCurrent=null,markErasing=false,markEraserP=[],markMoving=false,markMoveStart={},markMoveOrig=null,markResizing=false,markResizeCorner='';
+    const markC=document.getElementById('markCanvas'),markCtx=markC.getContext('2d'),markImg=document.getElementById('markImage'),markCont=document.getElementById('markContainer'),markPH=document.getElementById('markPlaceholder');
+    let textBg='none';
+    document.getElementById('bgNone').addEventListener('click',()=>{textBg='none';updateBgButtons();});
+    document.getElementById('bgWhite').addEventListener('click',()=>{textBg='white';updateBgButtons();});
+    document.getElementById('bgBlack').addEventListener('click',()=>{textBg='black';updateBgButtons();});
+    function updateBgButtons(){document.getElementById('bgNone').classList.toggle('active',textBg==='none');document.getElementById('bgWhite').classList.toggle('active',textBg==='white');document.getElementById('bgBlack').classList.toggle('active',textBg==='black');}
+    function pushH(){markHistory=markHistory.slice(0,markHistoryIdx+1);markHistory.push(JSON.parse(JSON.stringify(markShapes,(k,v)=>k==='img'?undefined:v)));markHistoryIdx++;}
+    function undo(){if(markHistoryIdx>0){markHistoryIdx--;markShapes=JSON.parse(JSON.stringify(markHistory[markHistoryIdx]));restoreImages();markSel=null;resetCanvas();}}
+    function redo(){if(markHistoryIdx<markHistory.length-1){markHistoryIdx++;markShapes=JSON.parse(JSON.stringify(markHistory[markHistoryIdx]));restoreImages();markSel=null;resetCanvas();}}
+    function restoreImages(){markShapes.forEach(s=>{if(s.type==='image'&&s.imgSrc&&(!s.img||!s.img.complete)){const img=new Image();img.src=s.imgSrc;s.img=img;}});}
+    document.getElementById('markUndoBtn').addEventListener('click',undo);
+    document.getElementById('markRedoBtn').addEventListener('click',redo);
+    function resetCanvas(){if(!markImage)return;const img=markImage.img;const cr=markCont.getBoundingClientRect(),ir=markImg.getBoundingClientRect();const iL=ir.left-cr.left,iT=ir.top-cr.top,iW=ir.width,iH=ir.height;markC.width=cr.width;markC.height=cr.height;markCtx.clearRect(0,0,cr.width,cr.height);markCtx.drawImage(img,iL,iT,iW,iH);drawAll();}
+    function drawAll(){markShapes.forEach(s=>drawShape(s));if(markSel)drawSel(markSel);if(markErasing&&markEraserP.length>1){markCtx.save();markCtx.strokeStyle='rgba(255,0,0,0.5)';markCtx.lineWidth=parseInt(document.getElementById('markSize').value);markCtx.setLineDash([4,4]);markCtx.beginPath();markCtx.moveTo(markEraserP[0].x,markEraserP[0].y);for(let i=1;i<markEraserP.length;i++)markCtx.lineTo(markEraserP[i].x,markEraserP[i].y);markCtx.stroke();markCtx.restore();}}
+    function drawShape(s){
+        markCtx.save();
+        if(s.type==='image'){
+            if(s.img&&s.img.complete){ markCtx.globalAlpha=s.opacity||1; markCtx.drawImage(s.img,s.x,s.y,s.w,s.h); markCtx.globalAlpha=1; }
+        }else{
+            const opacity = s.opacity !== undefined ? s.opacity : 1;
+            markCtx.globalAlpha = opacity;
+            markCtx.strokeStyle=s.color; markCtx.fillStyle=s.color; markCtx.lineWidth=s.size;
+            if(s.type==='brush'){if(s.points.length<2){markCtx.restore();return;}markCtx.beginPath();markCtx.moveTo(s.points[0].x,s.points[0].y);for(let i=1;i<s.points.length;i++)markCtx.lineTo(s.points[i].x,s.points[i].y);markCtx.stroke();}
+            else if(s.type==='line'){markCtx.beginPath();markCtx.moveTo(s.x1,s.y1);markCtx.lineTo(s.x2,s.y2);markCtx.stroke();}
+            else if(s.type==='rect'){if(s.style==='fill')markCtx.fillRect(s.x,s.y,s.w,s.h);else markCtx.strokeRect(s.x,s.y,s.w,s.h);}
+            else if(s.type==='ellipse'){markCtx.beginPath();markCtx.ellipse(s.x+s.w/2,s.y+s.h/2,s.w/2,s.h/2,0,0,Math.PI*2);if(s.style==='fill')markCtx.fill();else markCtx.stroke();}
+            else if(s.type==='text'){const fontSize=s.fontSize;const fontStyle=(s.bold?'bold ':'')+fontSize+'px sans-serif';markCtx.font=fontStyle;const text=s.text;const metrics=markCtx.measureText(text);const tw=metrics.width,th=fontSize;if(s.bgColor&&s.bgColor!=='transparent'){markCtx.fillStyle=s.bgColor;markCtx.fillRect(s.x-2,s.y-th+2,tw+4,th+4);}markCtx.fillStyle=s.color;markCtx.fillText(text,s.x,s.y);}
+            markCtx.globalAlpha = 1;
+        }
+        markCtx.restore();
+    }
+    function drawSel(s){
+        if(!s)return;
+        markCtx.save();markCtx.strokeStyle='#4f6ef7';markCtx.lineWidth=2;markCtx.setLineDash([5,3]);
+        if(s.type==='image'){markCtx.strokeRect(s.x-2,s.y-2,s.w+4,s.h+4);}
+        else if(s.type==='line'){markCtx.strokeRect(Math.min(s.x1,s.x2)-5,Math.min(s.y1,s.y2)-5,Math.abs(s.x2-s.x1)+10,Math.abs(s.y2-s.y1)+10);}
+        else if(s.type==='rect'||s.type==='ellipse'){markCtx.strokeRect(s.x-5,s.y-5,s.w+10,s.h+10);}
+        else if(s.type==='text'){const fontSize=s.fontSize;const fontStyle=(s.bold?'bold ':'')+fontSize+'px sans-serif';markCtx.font=fontStyle;const w=markCtx.measureText(s.text).width;markCtx.strokeRect(s.x-3,s.y-fontSize+3,w+6,fontSize+6);}
+        markCtx.restore();
+    }
+    function getPos(e){const r=markC.getBoundingClientRect();return{x:e.clientX-r.left,y:e.clientY-r.top};}
+    function findShape(pos){for(let i=markShapes.length-1;i>=0;i--){const s=markShapes[i];
+        if(s.type==='image'){if(pos.x>=s.x-5&&pos.x<=s.x+s.w+5&&pos.y>=s.y-5&&pos.y<=s.y+s.h+5)return s;}
+        else if(s.type==='line'){if(pos.x>=Math.min(s.x1,s.x2)-8&&pos.x<=Math.max(s.x1,s.x2)+8&&pos.y>=Math.min(s.y1,s.y2)-8&&pos.y<=Math.max(s.y1,s.y2)+8)return s;}
+        else if(s.type==='rect'||s.type==='ellipse'){if(pos.x>=s.x-8&&pos.x<=s.x+s.w+8&&pos.y>=s.y-8&&pos.y<=s.y+s.h+8)return s;}
+        else if(s.type==='text'){const fontSize=s.fontSize;const fontStyle=(s.bold?'bold ':'')+fontSize+'px sans-serif';markCtx.font=fontStyle;const w=markCtx.measureText(s.text).width;if(pos.x>=s.x-5&&pos.x<=s.x+w+5&&pos.y>=s.y-fontSize-5&&pos.y<=s.y+5)return s;}
+    }return null;}
+    function erasePath(path){const toRemove=new Set();const size=parseInt(document.getElementById('markSize').value)||10;for(const s of markShapes){let hit=false;if(s.type==='line'){for(const p of path){const dist=Math.abs((s.y2-s.y1)*p.x-(s.x2-s.x1)*p.y+s.x2*s.y1-s.y2*s.x1)/Math.hypot(s.y2-s.y1,s.x2-s.x1);const within=p.x>=Math.min(s.x1,s.x2)-size&&p.x<=Math.max(s.x1,s.x2)+size&&p.y>=Math.min(s.y1,s.y2)-size&&p.y<=Math.max(s.y1,s.y2)+size;if(dist<size&&within){hit=true;break;}}}else if(s.type==='brush'){for(const p of path){if(s.points.some(pt=>Math.hypot(pt.x-p.x,pt.y-p.y)<size*2)){hit=true;break;}}}else if(s.type==='text'){const fontSize=s.fontSize;const fontStyle=(s.bold?'bold ':'')+fontSize+'px sans-serif';markCtx.font=fontStyle;const w=markCtx.measureText(s.text).width;for(const p of path){if(p.x>=s.x-5&&p.x<=s.x+w+5&&p.y>=s.y-fontSize-5&&p.y<=s.y+5){hit=true;break;}}}else{const cx=s.x+s.w/2,cy=s.y+s.h/2;for(const p of path){if(s.type==='rect'){if(p.x>=s.x-size&&p.x<=s.x+s.w+size&&p.y>=s.y-size&&p.y<=s.y+s.h+size){hit=true;break;}}else{const rx=s.w/2+size,ry=s.h/2+size;if(((p.x-cx)**2/(rx**2)+(p.y-cy)**2/(ry**2))<1){hit=true;break;}}}}if(hit)toRemove.add(s);}if(toRemove.size>0){markShapes=markShapes.filter(s=>!toRemove.has(s));pushH();markSel=null;resetCanvas();}}
+    function isOnHandle(pos,s){const h=8;const handles={tl:{x:s.x,y:s.y},tr:{x:s.x+s.w,y:s.y},bl:{x:s.x,y:s.y+s.h},br:{x:s.x+s.w,y:s.y+s.h}};for(const p of Object.values(handles))if(Math.abs(pos.x-p.x)<h&&Math.abs(pos.y-p.y)<h)return true;return false;}
+    function getHandleCorner(pos,s){const h=8;const handles={tl:{x:s.x,y:s.y},tr:{x:s.x+s.w,y:s.y},bl:{x:s.x,y:s.y+s.h},br:{x:s.x+s.w,y:s.y+s.h}};for(const [c,p] of Object.entries(handles))if(Math.abs(pos.x-p.x)<h&&Math.abs(pos.y-p.y)<h)return c;return null;}
+
+    markC.addEventListener('mousedown',e=>{
+        if(!markImage)return;const pos=getPos(e);const tool=document.getElementById('markTool').value;
+        if(tool==='move'){markSel=findShape(pos);updateLayerOpacityGroup();if(markSel){if(markSel.type==='image'&&isOnHandle(pos,markSel)){markResizing=true;markResizeCorner=getHandleCorner(pos,markSel);markMoveOrig={x:markSel.x,y:markSel.y,w:markSel.w,h:markSel.h};markStart=pos;e.preventDefault();return;}markMoving=true;markMoveStart=pos;if(markSel.type==='line')markMoveOrig={x1:markSel.x1,y1:markSel.y1,x2:markSel.x2,y2:markSel.y2};else if(markSel.type==='image')markMoveOrig={x:markSel.x,y:markSel.y,w:markSel.w,h:markSel.h};else if(markSel.type==='rect'||markSel.type==='ellipse')markMoveOrig={x:markSel.x,y:markSel.y,w:markSel.w,h:markSel.h};else if(markSel.type==='text')markMoveOrig={x:markSel.x,y:markSel.y};resetCanvas();}return;}
+        if(tool==='eraser'){markErasing=true;markEraserP=[pos];resetCanvas();return;}
+        if(tool==='text'){const fontSize=parseInt(document.getElementById('markFontSize').value)||20;const bold=document.getElementById('markBold').checked;const text=prompt('输入文字：','');if(text){const bgColor=textBg==='white'?'#ffffff':(textBg==='black'?'#000000':'transparent');markShapes.push({type:'text',x:pos.x,y:pos.y,text,color:document.getElementById('markColor').value,fontSize,bold,bgColor,opacity:1});pushH();resetCanvas();}return;}
+        markSel=null;markDrawing=true;markStart=pos;const col=document.getElementById('markColor').value,size=parseInt(document.getElementById('markSize').value);
+        if(tool==='brush'){markCurrent={type:'brush',points:[pos],color:col,size,opacity:1};}else if(tool==='line'){markCurrent={type:'line',x1:pos.x,y1:pos.y,x2:pos.x,y2:pos.y,color:col,size,opacity:1};}else{markCurrent={type:tool,x:pos.x,y:pos.y,w:1,h:1,style:document.getElementById('markStyle').value,color:col,size,opacity:1};}
+        markShapes.push(markCurrent);pushH();resetCanvas();
+    });
+    markC.addEventListener('mousemove',e=>{
+        if(!markImage)return;const pos=getPos(e);
+        if(markResizing&&markSel){const dx=pos.x-markStart.x,dy=pos.y-markStart.y;let nx=markMoveOrig.x,ny=markMoveOrig.y,nw=markMoveOrig.w,nh=markMoveOrig.h;if(markResizeCorner==='br'){nw=Math.max(20,markMoveOrig.w+dx);nh=nw*(markMoveOrig.h/markMoveOrig.w);}else if(markResizeCorner==='tl'){nw=Math.max(20,markMoveOrig.w-dx);nh=nw*(markMoveOrig.h/markMoveOrig.w);nx=markMoveOrig.x+markMoveOrig.w-nw;ny=markMoveOrig.y+markMoveOrig.h-nh;}else if(markResizeCorner==='tr'){nw=Math.max(20,markMoveOrig.w+dx);nh=nw*(markMoveOrig.h/markMoveOrig.w);ny=markMoveOrig.y+markMoveOrig.h-nh;}else if(markResizeCorner==='bl'){nw=Math.max(20,markMoveOrig.w-dx);nh=nw*(markMoveOrig.h/markMoveOrig.w);nx=markMoveOrig.x+markMoveOrig.w-nw;}markSel.x=nx;markSel.y=ny;markSel.w=nw;markSel.h=nh;resetCanvas();return;}
+        if(markMoving&&markSel){const dx=pos.x-markMoveStart.x,dy=pos.y-markMoveStart.y;if(markSel.type==='line'){markSel.x1=markMoveOrig.x1+dx;markSel.y1=markMoveOrig.y1+dy;markSel.x2=markMoveOrig.x2+dx;markSel.y2=markMoveOrig.y2+dy;}else if(markSel.type==='image'||markSel.type==='rect'||markSel.type==='ellipse'){markSel.x=markMoveOrig.x+dx;markSel.y=markMoveOrig.y+dy;}else if(markSel.type==='text'){markSel.x=markMoveOrig.x+dx;markSel.y=markMoveOrig.y+dy;}resetCanvas();return;}
+        if(markErasing){markEraserP.push(pos);resetCanvas();return;}
+        if(!markDrawing||!markCurrent)return;
+        if(markCurrent.type==='brush'){markCurrent.points.push(pos);}else if(markCurrent.type==='line'){markCurrent.x2=pos.x;markCurrent.y2=pos.y;}else{markCurrent.w=Math.max(1,pos.x-markStart.x);markCurrent.h=Math.max(1,pos.y-markStart.y);if(pos.x<markStart.x){markCurrent.x=pos.x;markCurrent.w=markStart.x-pos.x;}if(pos.y<markStart.y){markCurrent.y=pos.y;markCurrent.h=markStart.y-pos.y;}}
+        resetCanvas();
+    });
+    markC.addEventListener('mouseup',()=>{if(markResizing){markResizing=false;pushH();}if(markMoving){markMoving=false;pushH();}if(markErasing){erasePath(markEraserP);markErasing=false;markEraserP=[];}markDrawing=false;markCurrent=null;updateLayerOpacityGroup();});
+
+    document.getElementById('markGlobalOpacity').addEventListener('input', e => {
+        const val = parseFloat(e.target.value);
+        markShapes.forEach(s => { if (s.type !== 'image') s.opacity = val; });
+        pushH(); resetCanvas();
+        showToast(`整体透明度已设为 ${Math.round(val*100)}%`);
+    });
+
+    document.getElementById('markDeleteSelBtn').addEventListener('click',()=>{if(!markSel){showToast('请先用移动工具选中一个形状');return;}markShapes=markShapes.filter(s=>s!==markSel);markSel=null;pushH();resetCanvas();document.getElementById('layerOpacityGroup').style.display='none';showToast('已删除');});
+
+    function addLayerFromFile(file){const reader=new FileReader();reader.onload=e=>{const img=new Image();img.onload=()=>{const scale=Math.min(150/img.width,150/img.height,1);const w=img.width*scale,h=img.height*scale;const x=markC.width/2-w/2,y=markC.height/2-h/2;markShapes.push({type:'image',img:img,imgSrc:e.target.result,x:x,y:y,w:w,h:h,opacity:1});pushH();resetCanvas();showToast('图层已添加');};img.src=e.target.result;};reader.readAsDataURL(file);}
+    document.getElementById('layerFileInput').addEventListener('change',e=>{if(e.target.files[0])addLayerFromFile(e.target.files[0]);e.target.value='';});
+    const layerOpacityGroup=document.getElementById('layerOpacityGroup'),layerOpacity=document.getElementById('layerOpacity');
+    layerOpacity.addEventListener('input',()=>{if(markSel&&markSel.type==='image'){markSel.opacity=parseFloat(layerOpacity.value);resetCanvas();}});
+    function updateLayerOpacityGroup(){if(markSel&&markSel.type==='image'){layerOpacityGroup.style.display='flex';layerOpacity.value=markSel.opacity||1;}else layerOpacityGroup.style.display='none';}
+
+    function setMarkImage(file){const reader=new FileReader();reader.onload=e=>{const img=new Image();img.onload=()=>{markImage={img,dataUrl:e.target.result,name:file.name.replace(/\.[^.]+$/,'')};markImg.src=e.target.result;markImg.style.display='block';markPH.style.display='none';markShapes=[];markHistory=[];markHistoryIdx=-1;pushH();setTimeout(resetCanvas,100);};img.src=e.target.result;};reader.readAsDataURL(file);}
+    const markFileInput=document.getElementById('markFileInput');
+    document.getElementById('markFileInput').addEventListener('change',e=>{if(e.target.files[0])setMarkImage(e.target.files[0]);e.target.value='';});
+    bindContainerUpload(markCont,markFileInput);
+    document.getElementById('clearMarkBtn').addEventListener('click',()=>{markImage=null;markImg.style.display='none';markPH.style.display='block';markCtx.clearRect(0,0,markC.width,markC.height);markShapes=[];markHistory=[];markHistoryIdx=-1;});
+    window.addEventListener('resize',()=>{if(markImage)resetCanvas();});
+
+    async function exportTransparentMark(){if(!markImage||markShapes.length===0){showToast('请先添加标记');return;}const img=markImage.img;const cr=markCont.getBoundingClientRect(),ir=markImg.getBoundingClientRect();const sx=img.width/ir.width,sy=img.height/ir.height;const iL=ir.left-cr.left,iT=ir.top-cr.top;const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;const ctx=canvas.getContext('2d');ctx.clearRect(0,0,canvas.width,canvas.height);markShapes.forEach(s=>{ctx.save();ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.size*Math.max(sx,sy);const op=s.opacity!=null?s.opacity:1;ctx.globalAlpha=op;if(s.type==='image'){if(s.img&&s.img.complete){ctx.globalAlpha=s.opacity||1;const nx=(s.x-iL)*sx,ny=(s.y-iT)*sy,nw=s.w*sx,nh=s.h*sy;ctx.drawImage(s.img,nx,ny,nw,nh);}}else if(s.type==='brush'){if(s.points.length<2){ctx.restore();return;}ctx.beginPath();const p0=s.points[0];ctx.moveTo((p0.x-iL)*sx,(p0.y-iT)*sy);for(let i=1;i<s.points.length;i++){const p=s.points[i];ctx.lineTo((p.x-iL)*sx,(p.y-iT)*sy);}ctx.stroke();}else if(s.type==='line'){const x1=(s.x1-iL)*sx,y1=(s.y1-iT)*sy,x2=(s.x2-iL)*sx,y2=(s.y2-iT)*sy;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}else if(s.type==='rect'){const x=(s.x-iL)*sx,y=(s.y-iT)*sy,w=s.w*sx,h=s.h*sy;if(s.style==='fill')ctx.fillRect(x,y,w,h);else ctx.strokeRect(x,y,w,h);}else if(s.type==='ellipse'){const x=(s.x-iL)*sx,y=(s.y-iT)*sy,w=s.w*sx,h=s.h*sy;ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);if(s.style==='fill')ctx.fill();else ctx.stroke();}else if(s.type==='text'){const scale=Math.max(sx,sy);const fontSize=s.fontSize*scale;const fontStyle=(s.bold?'bold ':'')+fontSize+'px sans-serif';ctx.font=fontStyle;const tx=(s.x-iL)*sx,ty=(s.y-iT)*sy;if(s.bgColor&&s.bgColor!=='transparent'){const metrics=ctx.measureText(s.text);ctx.fillStyle=s.bgColor;ctx.fillRect(tx-2*scale,ty-fontSize+2*scale,metrics.width+4*scale,fontSize+4*scale);}ctx.fillStyle=s.color;ctx.fillText(s.text,tx,ty);}ctx.restore();});const dataUrl=canvas.toDataURL('image/png');downloadFile(dataUrl,`${markImage.name||'mark'}_transparent.png`);showToast('透明标记PNG已导出');}
+    document.getElementById('markExportTransBtn').addEventListener('click',exportTransparentMark);
+
+    async function generateMarked(){if(!markImage)return;const img=markImage.img;const cr=markCont.getBoundingClientRect(),ir=markImg.getBoundingClientRect();const sx=img.width/ir.width,sy=img.height/ir.height;const iL=ir.left-cr.left,iT=ir.top-cr.top;const canvas=document.createElement('canvas');canvas.width=img.width;canvas.height=img.height;const ctx=canvas.getContext('2d');ctx.drawImage(img,0,0);markShapes.forEach(s=>{ctx.save();ctx.strokeStyle=s.color;ctx.fillStyle=s.color;ctx.lineWidth=s.size*Math.max(sx,sy);const op=s.opacity!=null?s.opacity:1;ctx.globalAlpha=op;if(s.type==='image'){if(s.img&&s.img.complete){ctx.globalAlpha=s.opacity||1;const nx=(s.x-iL)*sx,ny=(s.y-iT)*sy,nw=s.w*sx,nh=s.h*sy;ctx.drawImage(s.img,nx,ny,nw,nh);}}else if(s.type==='brush'){if(s.points.length<2){ctx.restore();return;}ctx.beginPath();const p0=s.points[0];ctx.moveTo((p0.x-iL)*sx,(p0.y-iT)*sy);for(let i=1;i<s.points.length;i++){const p=s.points[i];ctx.lineTo((p.x-iL)*sx,(p.y-iT)*sy);}ctx.stroke();}else if(s.type==='line'){const x1=(s.x1-iL)*sx,y1=(s.y1-iT)*sy,x2=(s.x2-iL)*sx,y2=(s.y2-iT)*sy;ctx.beginPath();ctx.moveTo(x1,y1);ctx.lineTo(x2,y2);ctx.stroke();}else if(s.type==='rect'){const x=(s.x-iL)*sx,y=(s.y-iT)*sy,w=s.w*sx,h=s.h*sy;if(s.style==='fill')ctx.fillRect(x,y,w,h);else ctx.strokeRect(x,y,w,h);}else if(s.type==='ellipse'){const x=(s.x-iL)*sx,y=(s.y-iT)*sy,w=s.w*sx,h=s.h*sy;ctx.beginPath();ctx.ellipse(x+w/2,y+h/2,w/2,h/2,0,0,Math.PI*2);if(s.style==='fill')ctx.fill();else ctx.stroke();}else if(s.type==='text'){const scale=Math.max(sx,sy);const fontSize=s.fontSize*scale;const fontStyle=(s.bold?'bold ':'')+fontSize+'px sans-serif';ctx.font=fontStyle;const tx=(s.x-iL)*sx,ty=(s.y-iT)*sy;if(s.bgColor&&s.bgColor!=='transparent'){const metrics=ctx.measureText(s.text);ctx.fillStyle=s.bgColor;ctx.fillRect(tx-2*scale,ty-fontSize+2*scale,metrics.width+4*scale,fontSize+4*scale);}ctx.fillStyle=s.color;ctx.fillText(s.text,tx,ty);}ctx.restore();});const dataUrl=canvas.toDataURL('image/png');const maxBytes=(parseFloat(document.getElementById('markMaxMB').value)||10)*1024*1024;setProgress('markProgress',30);const highBlob=await compressToSize(dataUrl,maxBytes,0.5,1.0);setProgress('markProgress',70);const optBlob=await compressToSize(dataUrl,maxBytes,0.2,0.95);const prev=document.getElementById('markPreview');const card=document.createElement('div');card.className='card';card.innerHTML=`<img src="${dataUrl}"><div class="info">${markImage.name}_mark | ${canvas.width}×${canvas.height}</div>`;const acts=document.createElement('div');acts.className='actions';const ob=document.createElement('button');ob.className='mini-btn';ob.textContent='原图';ob.onclick=()=>downloadFile(dataUrl,`${markImage.name}_mark.png`);const hb=document.createElement('button');hb.className='mini-btn';hb.textContent='高质量JPG';hb.onclick=()=>{const u=URL.createObjectURL(highBlob);downloadFile(u,`${markImage.name}_mark-high.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);};const opb=document.createElement('button');opb.className='mini-btn';opb.textContent='优化JPG';opb.onclick=()=>{const u=URL.createObjectURL(optBlob);downloadFile(u,`${markImage.name}_mark-opt.jpg`);setTimeout(()=>URL.revokeObjectURL(u),3000);};acts.append(ob,hb,opb);card.appendChild(acts);prev.appendChild(card);setProgress('markProgress',100);hideProgress('markProgress');document.getElementById('markDownloadOrigBtn').disabled=document.getElementById('markDownloadHighBtn').disabled=document.getElementById('markDownloadOptBtn').disabled=false;}
+    document.getElementById('markGenerateBtn').addEventListener('click',generateMarked);
+
+    // ======== Grid overlay (MediaPipe Face Landmarker) ========
+    const TASKS_VISION_VER = '0.10.17';
+    const TASKS_WASM = 'https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + TASKS_VISION_VER + '/wasm';
+    const FACE_MODEL_URL = 'https://storage.googleapis.com/mediapipe-models/face_landmarker/face_landmarker/float16/latest/face_landmarker.task';
+    const FACE_OVAL_INDICES = [10,338,297,332,284,251,389,356,454,323,361,288,397,365,379,378,400,377,152,148,176,149,150,136,172,58,132,93,234,127,162,21,54,103,67,109];
+    let gridMeshState = { img: null, name: '', faces: [] };
+    let faceLandmarker = null;
+    let faceLandmarkerPromise = null;
+    const gridmeshCont = document.getElementById('gridmeshContainer');
+    const gridmeshImgEl = document.getElementById('gridmeshImage');
+    const gridmeshCvs = document.getElementById('gridmeshCanvas');
+    const gridmeshPH = document.getElementById('gridmeshPlaceholder');
+    const gridmeshStatusEl = document.getElementById('gridmeshStatus');
+    const gridmeshDetectBtn = document.getElementById('gridmeshDetectBtn');
+    const gridmeshFileInput = document.getElementById('gridmeshFileInput');
+    const gridmeshMoreBtn = document.getElementById('gridmeshMoreBtn');
+    let gridmeshAdvancedOpen = false;
+    function isImageFile(f) {
+        if (!f) return false;
+        if (f.type && f.type.startsWith('image/')) return true;
+        return /\.(png|jpe?g|webp|gif|bmp|svg|avif|heic|heif)$/i.test(f.name || '');
+    }
+
+    function gridmeshMode() {
+        return document.getElementById('gridmeshModeFace').classList.contains('active') ? 'face' : 'full';
+    }
+    function gridmeshFaceTarget() {
+        return document.getElementById('gridmeshFaceTargetAll').classList.contains('active') ? 'all' : 'main';
+    }
+    function gridmeshClipMode() {
+        return document.getElementById('gridmeshClipOval').classList.contains('active') ? 'oval' : 'rect';
+    }
+    function getGridmeshDetectSettings() {
+        const maxFaces = Math.max(1, Math.min(50, parseInt(document.getElementById('gridmeshDetectMaxFaces').value, 10) || 20));
+        const threshold = Math.max(0.05, Math.min(0.8, parseFloat(document.getElementById('gridmeshDetectThreshold').value) || 0.25));
+        const scanLevel = Math.max(0, Math.min(2, parseInt(document.getElementById('gridmeshScanLevel').value, 10) || 0));
+        return { maxFaces: maxFaces, threshold: threshold, scanLevel: scanLevel };
+    }
+    function updateGridmeshDetectLabels() {
+        const threshold = parseFloat(document.getElementById('gridmeshDetectThreshold').value) || 0.25;
+        const scanLevel = parseInt(document.getElementById('gridmeshScanLevel').value, 10) || 0;
+        const scanText = scanLevel === 0 ? '快速' : (scanLevel === 1 ? '标准' : '深度');
+        const thresholdLabel = document.getElementById('gridmeshDetectThresholdLabel');
+        const scanLabel = document.getElementById('gridmeshScanLevelLabel');
+        if (thresholdLabel) thresholdLabel.textContent = threshold.toFixed(2);
+        if (scanLabel) scanLabel.textContent = scanText;
+    }
+    function setGridmeshAdvancedVisible(show) {
+        gridmeshAdvancedOpen = !!show;
+        document.querySelectorAll('#tab-meshgrid .gridmesh-advanced-row').forEach(function(el) {
+            el.classList.toggle('show', gridmeshAdvancedOpen);
+        });
+        if (gridmeshMoreBtn) {
+            gridmeshMoreBtn.textContent = gridmeshAdvancedOpen ? '收起设置' : '更多设置';
+        }
+    }
+    function hexToRgba(hex, a) {
+        const m = /^#?([a-f\d]{2})([a-f\d]{2})([a-f\d]{2})$/i.exec(hex || '');
+        if (!m) return 'rgba(255,255,255,' + a + ')';
+        return 'rgba(' + parseInt(m[1], 16) + ',' + parseInt(m[2], 16) + ',' + parseInt(m[3], 16) + ',' + a + ')';
+    }
+    function ensureFaceLandmarker() {
+        if (faceLandmarker) return Promise.resolve(faceLandmarker);
+        if (!faceLandmarkerPromise) {
+            faceLandmarkerPromise = (async function() {
+                const vision = await import('https://cdn.jsdelivr.net/npm/@mediapipe/tasks-vision@' + TASKS_VISION_VER + '/vision_bundle.mjs');
+                const resolver = await vision.FilesetResolver.forVisionTasks(TASKS_WASM);
+                faceLandmarker = await vision.FaceLandmarker.createFromOptions(resolver, {
+                    baseOptions: { modelAssetPath: FACE_MODEL_URL, delegate: 'CPU' },
+                    runningMode: 'IMAGE',
+                    numFaces: 20,
+                    minFaceDetectionConfidence: 0.25,
+                    minFacePresenceConfidence: 0.25,
+                    minTrackingConfidence: 0.25
+                });
+                return faceLandmarker;
+            })();
+        }
+        return faceLandmarkerPromise;
+    }
+    function bboxFromLandmarks(face, iw, ih) {
+        let minX = 1, minY = 1, maxX = 0, maxY = 0;
+        for (let i = 0; i < face.length; i++) {
+            const p = face[i];
+            if (p.x < minX) minX = p.x;
+            if (p.y < minY) minY = p.y;
+            if (p.x > maxX) maxX = p.x;
+            if (p.y > maxY) maxY = p.y;
+        }
+        const w = (maxX - minX) * iw, h = (maxY - minY) * ih;
+        return { minX: minX, minY: minY, maxX: maxX, maxY: maxY, w: w, h: h, area: w * h };
+    }
+    function bboxIou(a, b) {
+        const x1 = Math.max(a.minX, b.minX);
+        const y1 = Math.max(a.minY, b.minY);
+        const x2 = Math.min(a.maxX, b.maxX);
+        const y2 = Math.min(a.maxY, b.maxY);
+        const iw = Math.max(0, x2 - x1);
+        const ih = Math.max(0, y2 - y1);
+        const inter = iw * ih;
+        if (!inter) return 0;
+        return inter / Math.max(1e-6, a.area + b.area - inter);
+    }
+    function addFaceCandidate(candidates, faceNorm, iw, ih) {
+        const b = bboxFromLandmarks(faceNorm, iw, ih);
+        if (b.area < iw * ih * 0.0002) return;
+        for (let i = 0; i < candidates.length; i++) {
+            const ex = candidates[i];
+            const iou = bboxIou(ex.normBounds, b);
+            if (iou > 0.45) {
+                if (b.area > ex.normBounds.area) {
+                    ex.normBounds = { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY, area: b.area };
+                    ex.ovalNorm = FACE_OVAL_INDICES.map(function(idx) { return faceNorm[idx] ? { x: faceNorm[idx].x, y: faceNorm[idx].y } : null; }).filter(Boolean);
+                }
+                return;
+            }
+        }
+        candidates.push({
+            normBounds: { minX: b.minX, minY: b.minY, maxX: b.maxX, maxY: b.maxY, area: b.area },
+            ovalNorm: FACE_OVAL_INDICES.map(function(idx) { return faceNorm[idx] ? { x: faceNorm[idx].x, y: faceNorm[idx].y } : null; }).filter(Boolean),
+            rectNat: null,
+            ovalNat: null
+        });
+    }
+    function mapPatchFaceToFull(face, patchX, patchY, patchW, patchH, iw, ih) {
+        return face.map(function(p) {
+            return {
+                x: (patchX + p.x * patchW) / iw,
+                y: (patchY + p.y * patchH) / ih,
+                z: p.z
+            };
+        });
+    }
+    function clampFaceRect(rect, iw, ih) {
+        let x = Math.max(0, rect.x), y = Math.max(0, rect.y);
+        let w = Math.min(iw - x, rect.w), h = Math.min(ih - y, rect.h);
+        if (w < 1) w = 1;
+        if (h < 1) h = 1;
+        return { x: x, y: y, w: w, h: h };
+    }
+    function rebuildFacesNat() {
+        if (!gridMeshState.img || !gridMeshState.faces.length) return;
+        const iw = gridMeshState.img.naturalWidth, ih = gridMeshState.img.naturalHeight;
+        const marginFrac = parseFloat(document.getElementById('gridmeshFaceMargin').value) || 0;
+        gridMeshState.faces.forEach(function(face) {
+            const b = face.normBounds;
+            const px0 = b.minX * iw, py0 = b.minY * ih, px1 = b.maxX * iw, py1 = b.maxY * ih;
+            const rw = px1 - px0, rh = py1 - py0;
+            const m = marginFrac * Math.max(rw, rh, 1);
+            face.rectNat = clampFaceRect({ x: px0 - m, y: py0 - m, w: rw + 2 * m, h: rh + 2 * m }, iw, ih);
+            if (face.ovalNorm && face.ovalNorm.length) {
+                const cx = (b.minX + b.maxX) * 0.5, cy = (b.minY + b.maxY) * 0.5;
+                const k = 1 + marginFrac;
+                face.ovalNat = face.ovalNorm.map(function(p) {
+                    const x = (cx + (p.x - cx) * k) * iw;
+                    const y = (cy + (p.y - cy) * k) * ih;
+                    return { x: Math.max(0, Math.min(iw, x)), y: Math.max(0, Math.min(ih, y)) };
+                });
+            } else {
+                face.ovalNat = null;
+            }
+        });
+    }
+    function getFacesForMask() {
+        if (!gridMeshState.faces.length) return [];
+        return gridmeshFaceTarget() === 'all' ? gridMeshState.faces : [gridMeshState.faces[0]];
+    }
+    function applyFaceClip(ctx, face, scaleX, scaleY, offX, offY, clipMode) {
+        ctx.beginPath();
+        if (clipMode === 'oval' && face.ovalNat && face.ovalNat.length > 2) {
+            const p0 = face.ovalNat[0];
+            ctx.moveTo(offX + p0.x * scaleX, offY + p0.y * scaleY);
+            for (let i = 1; i < face.ovalNat.length; i++) {
+                const p = face.ovalNat[i];
+                ctx.lineTo(offX + p.x * scaleX, offY + p.y * scaleY);
+            }
+            ctx.closePath();
+        } else if (face.rectNat) {
+            ctx.rect(offX + face.rectNat.x * scaleX, offY + face.rectNat.y * scaleY, face.rectNat.w * scaleX, face.rectNat.h * scaleY);
+        }
+        ctx.clip();
+    }
+    function appendFacePath(ctx, face, scaleX, scaleY, offX, offY, clipMode) {
+        if (clipMode === 'oval' && face.ovalNat && face.ovalNat.length > 2) {
+            const p0 = face.ovalNat[0];
+            ctx.moveTo(offX + p0.x * scaleX, offY + p0.y * scaleY);
+            for (let i = 1; i < face.ovalNat.length; i++) {
+                const p = face.ovalNat[i];
+                ctx.lineTo(offX + p.x * scaleX, offY + p.y * scaleY);
+            }
+            ctx.closePath();
+        } else if (face.rectNat) {
+            ctx.rect(offX + face.rectNat.x * scaleX, offY + face.rectNat.y * scaleY, face.rectNat.w * scaleX, face.rectNat.h * scaleY);
+        }
+    }
+    function updateGridmeshStatus() {
+        if (!gridmeshStatusEl) return;
+        if (!gridMeshState.img) {
+            gridmeshStatusEl.textContent = '未加载图片';
+            return;
+        }
+        const iw = gridMeshState.img.naturalWidth, ih = gridMeshState.img.naturalHeight;
+        let t = '已加载 ' + iw + '×' + ih + ' | 检测到 ' + gridMeshState.faces.length + ' 张脸';
+        if (gridMeshState.faces[0] && gridMeshState.faces[0].rectNat) {
+            const fr = gridMeshState.faces[0].rectNat;
+            t += ' | 主脸框 ' + Math.round(fr.w) + '×' + Math.round(fr.h);
+        }
+        gridmeshStatusEl.textContent = t;
+    }
+    function drawGridMeshLines(ctx, x0, y0, w0, h0, cols, rows, lineW, color, opacity) {
+        ctx.strokeStyle = hexToRgba(color, opacity);
+        ctx.lineWidth = lineW;
+        ctx.beginPath();
+        for (let i = 0; i <= cols; i++) {
+            const x = x0 + (i / cols) * w0;
+            ctx.moveTo(x, y0);
+            ctx.lineTo(x, y0 + h0);
+        }
+        for (let j = 0; j <= rows; j++) {
+            const y = y0 + (j / rows) * h0;
+            ctx.moveTo(x0, y);
+            ctx.lineTo(x0 + w0, y);
+        }
+        ctx.stroke();
+    }
+    function drawGridMeshPreview() {
+        if (!gridMeshState.img || !gridmeshCont) return;
+        const cr = gridmeshCont.getBoundingClientRect();
+        const ir = gridmeshImgEl.getBoundingClientRect();
+        const iL = ir.left - cr.left, iT = ir.top - cr.top, iW = ir.width, iH = ir.height;
+        gridmeshCvs.width = Math.max(1, Math.floor(cr.width));
+        gridmeshCvs.height = Math.max(1, Math.floor(cr.height));
+        const ctx = gridmeshCvs.getContext('2d');
+        ctx.clearRect(0, 0, gridmeshCvs.width, gridmeshCvs.height);
+        const cols = Math.max(2, parseInt(document.getElementById('gridmeshCols').value, 10) || 24);
+        const rows = Math.max(2, parseInt(document.getElementById('gridmeshRows').value, 10) || 24);
+        const lineW = parseFloat(document.getElementById('gridmeshLineWidth').value) || 1;
+        const opacity = parseFloat(document.getElementById('gridmeshOpacity').value) || 1;
+        const color = document.getElementById('gridmeshColor').value;
+        const mode = gridmeshMode();
+        const clipMode = gridmeshClipMode();
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(iL, iT, iW, iH);
+        ctx.clip();
+        if (mode !== 'face' || !gridMeshState.faces.length) {
+            drawGridMeshLines(ctx, iL, iT, iW, iH, cols, rows, lineW, color, opacity);
+        } else {
+            const sx = iW / gridMeshState.img.naturalWidth, sy = iH / gridMeshState.img.naturalHeight;
+            const faces = getFacesForMask();
+            ctx.save();
+            ctx.beginPath();
+            faces.forEach(function(face) { appendFacePath(ctx, face, sx, sy, iL, iT, clipMode); });
+            ctx.clip();
+            drawGridMeshLines(ctx, iL, iT, iW, iH, cols, rows, lineW, color, opacity);
+            ctx.restore();
+        }
+        ctx.restore();
+    }
+    function exportGridMeshPng() {
+        if (!gridMeshState.img) return;
+        const img = gridMeshState.img;
+        const iw = img.naturalWidth, ih = img.naturalHeight;
+        const cols = Math.max(2, parseInt(document.getElementById('gridmeshCols').value, 10) || 24);
+        const rows = Math.max(2, parseInt(document.getElementById('gridmeshRows').value, 10) || 24);
+        const dlW = parseFloat(document.getElementById('gridmeshLineWidth').value) || 1;
+        const ir = gridmeshImgEl.getBoundingClientRect();
+        const scaleLine = Math.max(iw / ir.width, ih / ir.height);
+        const lineW = Math.max(0.5, dlW * scaleLine);
+        const opacity = parseFloat(document.getElementById('gridmeshOpacity').value) || 1;
+        const color = document.getElementById('gridmeshColor').value;
+        const mode = gridmeshMode();
+        const clipMode = gridmeshClipMode();
+        const canvas = document.createElement('canvas');
+        canvas.width = iw;
+        canvas.height = ih;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0);
+        ctx.save();
+        ctx.beginPath();
+        ctx.rect(0, 0, iw, ih);
+        ctx.clip();
+        if (mode !== 'face' || !gridMeshState.faces.length) {
+            drawGridMeshLines(ctx, 0, 0, iw, ih, cols, rows, lineW, color, opacity);
+        } else {
+            const faces = getFacesForMask();
+            ctx.save();
+            ctx.beginPath();
+            faces.forEach(function(face) { appendFacePath(ctx, face, 1, 1, 0, 0, clipMode); });
+            ctx.clip();
+            drawGridMeshLines(ctx, 0, 0, iw, ih, cols, rows, lineW, color, opacity);
+            ctx.restore();
+        }
+        ctx.restore();
+        const base = gridMeshState.name || 'gridmesh';
+        downloadFile(canvas.toDataURL('image/png'), base + '_gridmesh.png');
+        showToast('已导出 PNG');
+    }
+    async function runGridMeshFaceDetect(silent) {
+        if (!gridMeshState.img) return;
+        gridmeshDetectBtn.disabled = true;
+        try {
+            const lm = await ensureFaceLandmarker();
+            const settings = getGridmeshDetectSettings();
+            await lm.setOptions({
+                numFaces: settings.maxFaces,
+                minFaceDetectionConfidence: settings.threshold,
+                minFacePresenceConfidence: settings.threshold,
+                minTrackingConfidence: settings.threshold
+            });
+            const img = gridMeshState.img;
+            const iw = img.naturalWidth, ih = img.naturalHeight;
+            const candidates = [];
+
+            // Pass 1: detect on full image.
+            const fullFaces = (lm.detect(img).faceLandmarks || []);
+            fullFaces.forEach(function(face) { addFaceCandidate(candidates, face, iw, ih); });
+
+            // Pass 2+: tiled multi-scale detection for small faces.
+            if (settings.scanLevel > 0 && candidates.length < Math.max(6, Math.floor(settings.maxFaces * 0.4))) {
+                const temp = document.createElement('canvas');
+                const tctx = temp.getContext('2d');
+                const passes = settings.scanLevel === 1
+                    ? [{ div: 2, overlap: 0.35 }]
+                    : [{ div: 2, overlap: 0.35 }, { div: 3, overlap: 0.4 }];
+                for (let pi = 0; pi < passes.length; pi++) {
+                    const pass = passes[pi];
+                    const tileW = Math.ceil(iw / pass.div);
+                    const tileH = Math.ceil(ih / pass.div);
+                    const stepX = Math.max(64, Math.floor(tileW * (1 - pass.overlap)));
+                    const stepY = Math.max(64, Math.floor(tileH * (1 - pass.overlap)));
+                    for (let y = 0; y < ih; y += stepY) {
+                        for (let x = 0; x < iw; x += stepX) {
+                            const pw = Math.min(tileW, iw - x);
+                            const ph = Math.min(tileH, ih - y);
+                            if (pw < 80 || ph < 80) continue;
+                            const maxSide = Math.max(pw, ph);
+                            const scale = Math.min(1, 900 / maxSide);
+                            temp.width = Math.max(64, Math.round(pw * scale));
+                            temp.height = Math.max(64, Math.round(ph * scale));
+                            tctx.clearRect(0, 0, temp.width, temp.height);
+                            tctx.drawImage(img, x, y, pw, ph, 0, 0, temp.width, temp.height);
+                            const localFaces = (lm.detect(temp).faceLandmarks || []);
+                            localFaces.forEach(function(localFace) {
+                                const mapped = mapPatchFaceToFull(localFace, x, y, pw, ph, iw, ih);
+                                addFaceCandidate(candidates, mapped, iw, ih);
+                            });
+                            if (candidates.length >= settings.maxFaces) break;
+                        }
+                        if (candidates.length >= settings.maxFaces) break;
+                    }
+                    if (candidates.length >= settings.maxFaces) break;
+                }
+            }
+
+            if (!candidates.length) {
+                gridMeshState.faces = [];
+                if (!silent) showToast('未检测到人脸；脸部模式将显示与全图相同的网格');
+                updateGridmeshStatus();
+                drawGridMeshPreview();
+                return;
+            }
+            gridMeshState.faces = candidates.sort(function(a, b) { return b.normBounds.area - a.normBounds.area; }).slice(0, settings.maxFaces);
+            rebuildFacesNat();
+            if (!silent) showToast('人脸检测完成，共 ' + gridMeshState.faces.length + ' 张');
+        } catch (err) {
+            console.error(err);
+            gridMeshState.faces = [];
+            showToast('模型加载或检测失败，请用 http(s) 打开本页后重试');
+        } finally {
+            gridmeshDetectBtn.disabled = !gridMeshState.img;
+            updateGridmeshStatus();
+            drawGridMeshPreview();
+        }
+    }
+    function setGridMeshImage(file) {
+        const reader = new FileReader();
+        reader.onload = function(e) {
+            const url = e.target.result;
+            const im = new Image();
+            im.onload = function() {
+                gridMeshState = { img: im, name: file.name.replace(/\.[^.]+$/, ''), faces: [] };
+                gridmeshImgEl.src = url;
+                gridmeshImgEl.style.display = 'block';
+                gridmeshPH.style.display = 'none';
+                gridmeshDetectBtn.disabled = false;
+                document.getElementById('gridmeshExportBtn').disabled = false;
+                updateGridmeshStatus();
+                setTimeout(drawGridMeshPreview, 80);
+                runGridMeshFaceDetect(true);
+            };
+            im.src = url;
+        };
+        reader.readAsDataURL(file);
+    }
+    document.getElementById('gridmeshFileInput').addEventListener('change', function(e) {
+        if (e.target.files[0]) setGridMeshImage(e.target.files[0]);
+        e.target.value = '';
+    });
+    bindContainerUpload(gridmeshCont,gridmeshFileInput,{ignoreSelectors:['#gridmeshMoreBtn']});
+    document.getElementById('gridmeshClearBtn').addEventListener('click', function() {
+        gridMeshState = { img: null, name: '', faces: [] };
+        gridmeshImgEl.removeAttribute('src');
+        gridmeshImgEl.style.display = 'none';
+        gridmeshPH.style.display = 'block';
+        gridmeshCvs.getContext('2d').clearRect(0, 0, gridmeshCvs.width, gridmeshCvs.height);
+        gridmeshDetectBtn.disabled = true;
+        document.getElementById('gridmeshExportBtn').disabled = true;
+        updateGridmeshStatus();
+    });
+    document.getElementById('gridmeshDetectBtn').addEventListener('click', function() { runGridMeshFaceDetect(false); });
+    document.getElementById('gridmeshExportBtn').addEventListener('click', exportGridMeshPng);
+    document.getElementById('gridmeshModeFull').addEventListener('click', function() {
+        document.getElementById('gridmeshModeFull').classList.add('active');
+        document.getElementById('gridmeshModeFace').classList.remove('active');
+        drawGridMeshPreview();
+    });
+    document.getElementById('gridmeshModeFace').addEventListener('click', function() {
+        document.getElementById('gridmeshModeFace').classList.add('active');
+        document.getElementById('gridmeshModeFull').classList.remove('active');
+        drawGridMeshPreview();
+    });
+    document.getElementById('gridmeshFaceTargetMain').addEventListener('click', function() {
+        document.getElementById('gridmeshFaceTargetMain').classList.add('active');
+        document.getElementById('gridmeshFaceTargetAll').classList.remove('active');
+        drawGridMeshPreview();
+    });
+    document.getElementById('gridmeshFaceTargetAll').addEventListener('click', function() {
+        document.getElementById('gridmeshFaceTargetAll').classList.add('active');
+        document.getElementById('gridmeshFaceTargetMain').classList.remove('active');
+        drawGridMeshPreview();
+    });
+    document.getElementById('gridmeshClipRect').addEventListener('click', function() {
+        document.getElementById('gridmeshClipRect').classList.add('active');
+        document.getElementById('gridmeshClipOval').classList.remove('active');
+        drawGridMeshPreview();
+    });
+    document.getElementById('gridmeshClipOval').addEventListener('click', function() {
+        document.getElementById('gridmeshClipOval').classList.add('active');
+        document.getElementById('gridmeshClipRect').classList.remove('active');
+        drawGridMeshPreview();
+    });
+    ['gridmeshCols','gridmeshRows','gridmeshLineWidth','gridmeshOpacity','gridmeshColor'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (el) el.addEventListener('input', function() { drawGridMeshPreview(); });
+    });
+    ['gridmeshDetectMaxFaces','gridmeshDetectThreshold','gridmeshScanLevel'].forEach(function(id) {
+        const el = document.getElementById(id);
+        if (!el) return;
+        const evt = id === 'gridmeshDetectMaxFaces' ? 'change' : 'input';
+        el.addEventListener(evt, function() {
+            updateGridmeshDetectLabels();
+        });
+    });
+    if (gridmeshMoreBtn) {
+        gridmeshMoreBtn.addEventListener('click', function() {
+            setGridmeshAdvancedVisible(!gridmeshAdvancedOpen);
+        });
+    }
+    setGridmeshAdvancedVisible(false);
+    updateGridmeshDetectLabels();
+    const gridmeshMarginEl = document.getElementById('gridmeshFaceMargin');
+    if (gridmeshMarginEl) {
+        gridmeshMarginEl.addEventListener('input', function() {
+            rebuildFacesNat();
+            updateGridmeshStatus();
+            drawGridMeshPreview();
+        });
+    }
+    window.addEventListener('resize', function() { if (gridMeshState.img) drawGridMeshPreview(); });
+
+    // 全局拖放路由
+    document.addEventListener('dragover',e=>e.preventDefault());
+    document.addEventListener('drop',e=>{e.preventDefault();const files=Array.from(e.dataTransfer.files).filter(isImageFile);if(!files.length)return;const active=document.querySelector('.tab-content.active').id;
+        if(active==='tab-grid')addGridFiles(files);
+        else if(active==='tab-canvas')addCanvasFiles(files);
+        else if(active==='tab-compress')addCompressFiles(files);
+        else if(active==='tab-split'){if(files[0])setSplitImage(files[0]);}
+        else if(active==='tab-crop'){if(files[0])setCropImage(files[0]);}
+        else if(active==='tab-mark'){if(markImage)addLayerFromFile(files[0]);else if(files[0])setMarkImage(files[0]);}
+        else if(active==='tab-meshgrid'){if(files[0])setGridMeshImage(files[0]);}});
+    document.addEventListener('paste',e=>{const items=e.clipboardData?.items;if(!items)return;const files=[];for(const item of items)if(item.type.startsWith('image/'))files.push(item.getAsFile());if(!files.length)return;const active=document.querySelector('.tab-content.active').id;
+        if(active==='tab-grid')addGridFiles(files);
+        else if(active==='tab-canvas')addCanvasFiles(files);
+        else if(active==='tab-compress')addCompressFiles(files);
+        else if(active==='tab-split'){if(files[0])setSplitImage(files[0]);}
+        else if(active==='tab-crop'){if(files[0])setCropImage(files[0]);}
+        else if(active==='tab-mark'){if(markImage)addLayerFromFile(files[0]);else if(files[0])setMarkImage(files[0]);}
+        else if(active==='tab-meshgrid'){if(files[0])setGridMeshImage(files[0]);}});
+
+    // 标签切换
+    document.querySelectorAll('.tab-btn').forEach(btn=>{btn.addEventListener('click',()=>{document.querySelectorAll('.tab-btn').forEach(b=>b.classList.remove('active'));btn.classList.add('active');document.querySelectorAll('.tab-content').forEach(c=>c.classList.remove('active'));document.getElementById('tab-'+btn.dataset.tab).classList.add('active');if(btn.dataset.tab==='meshgrid'&&gridMeshState.img)setTimeout(drawGridMeshPreview,60);});});
+
+    function initA11y() {
+        const ariaMap = {
+            gridCols: '宫格列数',
+            gridRows: '宫格行数',
+            canvasW: '画布比例宽',
+            canvasH: '画布比例高',
+            compressMaxSide: '压缩最长边',
+            splitCols: '拆分列数',
+            splitRows: '拆分行数',
+            cropRatioW: '裁切比例宽',
+            cropRatioH: '裁切比例高',
+            gridmeshCols: '网格横向分段',
+            gridmeshRows: '网格纵向分段',
+            gridmeshLineWidth: '网格线宽',
+            gridmeshOpacity: '网格透明度',
+            gridmeshDetectMaxFaces: '检测脸数上限',
+            gridmeshDetectThreshold: '检测阈值',
+            gridmeshScanLevel: '扫描强度',
+            markTool: '标记工具',
+            markStyle: '标记样式',
+            markSize: '标记尺寸',
+            markGlobalOpacity: '标记整体透明度'
+        };
+        Object.entries(ariaMap).forEach(([id, label]) => {
+            const el = document.getElementById(id);
+            if (el) el.setAttribute('aria-label', label);
+        });
+    }
+
+    // 初始化
+    initA11y();
+    setGrid(2,2); renderGrid(); renderCanvas(); renderCompress(); renderSplit();
+})();
+</script>
+</body>
+</html>
